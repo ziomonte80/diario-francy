@@ -431,6 +431,12 @@
             </div>
 
             <div class="app-elevated rounded-2xl p-3 space-y-0.5">
+              <div class="text-[11px] text-muted">⏳ Durata media poppata</div>
+              <div id="kpi-avg-duration" class="text-xl font-extrabold text-avocado">--</div>
+              <div id="kpi-avg-duration-sub" class="text-[11px] text-muted">--</div>
+            </div>
+
+            <div class="app-elevated rounded-2xl p-3 space-y-0.5">
               <div class="text-[11px] text-muted">⏱️ Intervallo medio poppate</div>
               <div id="kpi-avg-interval" class="text-xl font-extrabold text-avocado">--</div>
               <div id="kpi-avg-interval-sub" class="text-[11px] text-muted">Tra inizio e successiva</div>
@@ -440,6 +446,13 @@
               <div class="text-[11px] text-muted">🧷 Pannolini medi / gg</div>
               <div id="kpi-avg-diapers" class="text-xl font-extrabold">--</div>
               <div id="kpi-avg-diapers-sub" class="text-[11px] text-muted">--</div>
+              <div id="kpi-avg-diapers-tot" class="text-[10px] text-muted">--</div>
+            </div>
+
+            <div class="app-elevated rounded-2xl p-3 space-y-0.5">
+              <div class="text-[11px] text-muted">🤱 Seno vs Biberon</div>
+              <div id="kpi-feed-split" class="text-base font-extrabold">--</div>
+              <div id="kpi-feed-split-sub" class="text-[11px] text-muted">--</div>
             </div>
 
             <div class="app-elevated rounded-2xl p-3 space-y-0.5">
@@ -469,7 +482,7 @@
           <div class="flex items-center justify-between">
             <div>
               <h3 class="font-bold text-base">📅 Andamento Giornaliero</h3>
-              <p class="text-[11px] text-muted">Poppate, intervallo medio e pannolini per giornata</p>
+              <p class="text-[11px] text-muted">Poppate, durata, intervallo e pannolini (pipì/pupù)</p>
             </div>
             <span id="summary-days-count" class="text-xs font-semibold px-2.5 py-1 rounded-full app-elevated">0 gg</span>
           </div>
@@ -1287,7 +1300,6 @@
         }).join("");
       }
 
-      // Grafico spostato nella scheda Riepilogo + Bacheca Nonni
       renderWeightChartSVG("weight-chart-container", "weight-chart-selected-info", enriched);
       renderWeightChartSVG("readonly-weight-chart-container", null, enriched);
     }
@@ -1438,8 +1450,25 @@
       const rounded = Math.round(totalMin);
       const h = Math.floor(rounded / 60);
       const m = rounded % 60;
-      if (h === 0) return `${m}m`;
+      if (h === 0) return `${m} min`;
       return `${h}h ${String(m).padStart(2, "0")}m`;
+    }
+
+    function countDiaperTypes(diapersArr) {
+      let pee = 0;
+      let poop = 0;
+      (diapersArr || []).forEach(d => {
+        const t = String(d.type || "");
+        if (t === "Pipì") {
+          pee += 1;
+        } else if (t === "Pupù") {
+          poop += 1;
+        } else if (t === "Pipì + Pupù") {
+          pee += 1;
+          poop += 1;
+        }
+      });
+      return { total: (diapersArr || []).length, pee, poop };
     }
 
     function renderSummarySection() {
@@ -1460,10 +1489,8 @@
       state.feedings.forEach(f => ensureDay(getLocalDateStr(f.timestamp)).feeds.push(f));
       state.diapers.forEach(d => ensureDay(getLocalDateStr(d.timestamp)).diapers.push(d));
 
-      // Ordina i giorni dal più recente al meno recente
       const daysList = Array.from(dayMap.values()).sort((a, b) => b.dateStr.localeCompare(a.dateStr));
 
-      // Calcola metriche per ogni singolo giorno
       const computedDays = daysList.map(day => {
         const ascFeeds = [...day.feeds].sort((a, b) => a.timestamp - b.timestamp);
         let intervalsMin = [];
@@ -1475,9 +1502,16 @@
           ? intervalsMin.reduce((a, b) => a + b, 0) / intervalsMin.length
           : null;
 
+        const validDurations = ascFeeds.filter(f => Number(f.durationMin) > 0);
+        const totalDurationMin = validDurations.reduce((acc, f) => acc + Number(f.durationMin), 0);
+        const avgDurationMin = validDurations.length > 0
+          ? totalDurationMin / validDurations.length
+          : null;
+
         const breastCount = ascFeeds.filter(f => f.feedType === "Seno").length;
         const bottleCount = ascFeeds.filter(f => f.feedType !== "Seno").length;
         const totalMl = ascFeeds.reduce((acc, f) => acc + (f.milkMl || 0), 0);
+        const diaperStats = countDiaperTypes(day.diapers);
 
         return {
           ...day,
@@ -1485,26 +1519,66 @@
           breastCount,
           bottleCount,
           totalMl,
+          avgDurationMin,
+          totalDurationMin,
           avgIntervalMin,
           intervalsCount: intervalsMin.length,
-          diapersCount: day.diapers.length
+          diapersCount: diaperStats.total,
+          peeCount: diaperStats.pee,
+          poopCount: diaperStats.poop
         };
       });
 
-      // Calcolo medie giornaliere sui giorni completi (escludendo oggi se ci sono già giorni precedenti)
       const completedDays = computedDays.filter(d => d.dateStr < todayStr);
       const referenceDays = completedDays.length > 0 ? completedDays : computedDays;
       const isUsingTodayOnly = completedDays.length === 0 && computedDays.length > 0;
 
       const avgFeedsEl = document.getElementById("kpi-avg-feeds");
       const avgFeedsSubEl = document.getElementById("kpi-avg-feeds-sub");
+      const avgDurEl = document.getElementById("kpi-avg-duration");
+      const avgDurSubEl = document.getElementById("kpi-avg-duration-sub");
       const avgIntEl = document.getElementById("kpi-avg-interval");
       const avgIntSubEl = document.getElementById("kpi-avg-interval-sub");
       const avgDiapEl = document.getElementById("kpi-avg-diapers");
       const avgDiapSubEl = document.getElementById("kpi-avg-diapers-sub");
+      const avgDiapTotEl = document.getElementById("kpi-avg-diapers-tot");
+      const feedSplitEl = document.getElementById("kpi-feed-split");
+      const feedSplitSubEl = document.getElementById("kpi-feed-split-sub");
       const latestWEl = document.getElementById("kpi-latest-weight");
       const latestWSubEl = document.getElementById("kpi-latest-weight-sub");
       const subHeaderEl = document.getElementById("summary-kpi-subtitle");
+
+      // Durata media complessiva su tutte le poppate con durata registrata
+      const allValidDurations = state.feedings.filter(f => Number(f.durationMin) > 0);
+      const overallTotalDuration = allValidDurations.reduce((s, f) => s + Number(f.durationMin), 0);
+      const overallAvgDuration = allValidDurations.length > 0
+        ? overallTotalDuration / allValidDurations.length
+        : null;
+
+      if (avgDurEl) avgDurEl.textContent = formatIntervalMinutes(overallAvgDuration);
+      if (avgDurSubEl) {
+        avgDurSubEl.textContent = allValidDurations.length > 0
+          ? `Totale: ${formatIntervalMinutes(overallTotalDuration)} (${allValidDurations.length} popp.)`
+          : "Nessuna durata registrata";
+      }
+
+      // Ripartizione Seno vs Biberon/Giunta
+      const totalBreast = state.feedings.filter(f => f.feedType === "Seno").length;
+      const totalBottle = state.feedings.filter(f => f.feedType !== "Seno").length;
+      const totalAllFeeds = state.feedings.length;
+      if (feedSplitEl) {
+        feedSplitEl.textContent = totalAllFeeds > 0
+          ? `${totalBreast} Seno • ${totalBottle} Bib.`
+          : "--";
+      }
+      if (feedSplitSubEl) {
+        if (totalAllFeeds > 0) {
+          const breastPct = Math.round((totalBreast / totalAllFeeds) * 100);
+          feedSplitSubEl.textContent = `${breastPct}% seno • ${100 - breastPct}% biberon/giunta`;
+        } else {
+          feedSplitSubEl.textContent = "Nessuna poppata";
+        }
+      }
 
       if (referenceDays.length === 0) {
         if (avgFeedsEl) avgFeedsEl.textContent = "--";
@@ -1513,10 +1587,14 @@
         if (avgIntSubEl) avgIntSubEl.textContent = "Servono almeno 2 poppate/gg";
         if (avgDiapEl) avgDiapEl.textContent = "--";
         if (avgDiapSubEl) avgDiapSubEl.textContent = "Nessun pannolino registrato";
+        if (avgDiapTotEl) avgDiapTotEl.textContent = "";
       } else {
         const avgFeeds = referenceDays.reduce((s, d) => s + d.feedsCount, 0) / referenceDays.length;
         const avgDiapers = referenceDays.reduce((s, d) => s + d.diapersCount, 0) / referenceDays.length;
+        const avgPee = referenceDays.reduce((s, d) => s + d.peeCount, 0) / referenceDays.length;
+        const avgPoop = referenceDays.reduce((s, d) => s + d.poopCount, 0) / referenceDays.length;
         const avgMl = referenceDays.reduce((s, d) => s + d.totalMl, 0) / referenceDays.length;
+        const allDiaperStats = countDiaperTypes(state.diapers);
 
         const daysWithIntervals = computedDays.filter(d => d.avgIntervalMin !== null);
         const overallAvgInterval = daysWithIntervals.length > 0
@@ -1531,7 +1609,7 @@
         if (avgFeedsEl) avgFeedsEl.textContent = `${avgFeeds.toFixed(1).replace(".", ",")} / gg`;
         if (avgFeedsSubEl) {
           avgFeedsSubEl.textContent = avgMl > 0
-            ? `Totale: ${state.feedings.length} • Media ${Math.round(avgMl)} ml/gg`
+            ? `Tot: ${state.feedings.length} • Media ${Math.round(avgMl)} ml/gg`
             : `Totale registrate: ${state.feedings.length}`;
         }
 
@@ -1543,7 +1621,12 @@
         }
 
         if (avgDiapEl) avgDiapEl.textContent = `${avgDiapers.toFixed(1).replace(".", ",")} / gg`;
-        if (avgDiapSubEl) avgDiapSubEl.textContent = `Totale registrati: ${state.diapers.length}`;
+        if (avgDiapSubEl) {
+          avgDiapSubEl.textContent = `Media: ${avgPee.toFixed(1).replace(".", ",")} 💧 • ${avgPoop.toFixed(1).replace(".", ",")} 💩 / gg`;
+        }
+        if (avgDiapTotEl) {
+          avgDiapTotEl.textContent = `Totale: ${allDiaperStats.total} (${allDiaperStats.pee} pipì • ${allDiaperStats.poop} pupù)`;
+        }
       }
 
       // KPI Ultimo Peso
@@ -1579,32 +1662,55 @@
               title = `Ieri (${day}/${m})`;
             }
 
-            const feedBreakdown = d.totalMl > 0
-              ? `${d.breastCount} seno • ${d.bottleCount} biberon (${d.totalMl} ml)`
-              : (d.breastCount > 0 ? `${d.breastCount} al seno` : "Nessuna");
+            const mlPill = d.totalMl > 0
+              ? `<span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-avocado-soft text-avocado">🍼 ${d.totalMl} ml</span>`
+              : "";
+
+            const feedBreakdown = d.feedsCount > 0
+              ? `${d.breastCount} seno • ${d.bottleCount} bib.`
+              : "Nessuna";
+
+            const avgDurLabel = d.avgDurationMin !== null
+              ? `${Math.round(d.avgDurationMin)} min`
+              : "--";
+            const totDurSub = d.totalDurationMin > 0
+              ? `tot ${formatIntervalMinutes(d.totalDurationMin)}`
+              : "";
 
             const intervalLabel = d.avgIntervalMin !== null
               ? formatIntervalMinutes(d.avgIntervalMin)
               : "--";
 
+            const diaperBreakdown = d.diapersCount > 0
+              ? `${d.peeCount} 💧 • ${d.poopCount} 💩`
+              : "Nessuno";
+
             return `
-              <div class="app-elevated rounded-2xl p-3.5 space-y-2">
-                <div class="flex items-center justify-between">
+              <div class="app-elevated rounded-2xl p-3.5 space-y-2.5">
+                <div class="flex items-center justify-between gap-2">
                   <div class="flex items-center gap-2">
                     <span class="font-extrabold text-sm">${title}</span>
                     ${statusTag}
                   </div>
-                  <span class="text-xs font-semibold text-muted">🧷 ${d.diapersCount} pannolini</span>
+                  ${mlPill}
                 </div>
 
-                <div class="grid grid-cols-2 gap-2 pt-1 border-t" style="border-color: var(--border-subtle);">
+                <div class="grid grid-cols-2 gap-2.5 pt-2 border-t" style="border-color: var(--border-subtle);">
                   <div>
                     <div class="text-[11px] text-muted">🍼 Poppate</div>
                     <div class="font-bold text-sm text-avocado">${d.feedsCount} <span class="text-[11px] font-normal text-muted">(${feedBreakdown})</span></div>
                   </div>
                   <div>
+                    <div class="text-[11px] text-muted">⏳ Durata media</div>
+                    <div class="font-bold text-sm">${avgDurLabel} ${totDurSub ? `<span class="text-[11px] font-normal text-muted">(${totDurSub})</span>` : ""}</div>
+                  </div>
+                  <div>
                     <div class="text-[11px] text-muted">⏱️ Intervallo medio</div>
                     <div class="font-bold text-sm">${intervalLabel}</div>
+                  </div>
+                  <div>
+                    <div class="text-[11px] text-muted">🧷 Pannolini</div>
+                    <div class="font-bold text-sm">${d.diapersCount} <span class="text-[11px] font-normal text-muted">(${diaperBreakdown})</span></div>
                   </div>
                 </div>
               </div>`;
@@ -1612,7 +1718,6 @@
         }
       }
 
-      // Aggiorna anche il grafico del peso presente nel Riepilogo
       renderWeightChartSVG("weight-chart-container", "weight-chart-selected-info", getEnrichedWeightSeries());
     }
 
@@ -2536,9 +2641,13 @@
         : state.diapers.filter(d => getLocalDateStr(d.timestamp) === historyNav.selectedDate);
 
       const totalMl = filteredFeeds.reduce((acc, f) => acc + (f.milkMl || 0), 0);
+      const diaperBreakdown = countDiaperTypes(filteredDiapers);
+      const diaperDetailText = filteredDiapers.length > 0
+        ? ` (${diaperBreakdown.pee} 💧, ${diaperBreakdown.poop} 💩)`
+        : "";
 
       document.getElementById("today-summary-text").textContent =
-        `${filteredFeeds.length} poppate${totalMl > 0 ? ` (${totalMl} ml)` : ""} • ${filteredDiapers.length} pannolini`;
+        `${filteredFeeds.length} poppate${totalMl > 0 ? ` (${totalMl} ml)` : ""} • ${filteredDiapers.length} pannolini${diaperDetailText}`;
 
       const combined = [
         ...filteredFeeds.map(f => ({ kind: "feed", data: f, timestamp: f.timestamp })),
