@@ -492,7 +492,54 @@
       </div>
 
       <!-- ===================================== -->
-      <!-- TAB 4: VISITE & PROMEMORIA            -->
+      <!-- TAB 4: TRAGUARDI (MILESTONES & FOTO)  -->
+      <!-- ===================================== -->
+      <div id="tab-milestones" class="hidden space-y-4">
+
+        <!-- INTESTAZIONE & PROGRESSO -->
+        <section class="app-card rounded-3xl p-4 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h2 class="font-bold text-base flex items-center gap-2">🏆 Traguardi di Francy</h2>
+              <p id="milestones-progress-text" class="text-xs text-muted">0 raggiunti • Primi 12 mesi</p>
+            </div>
+            <button type="button" onclick="openMilestoneModal(null)"
+              class="btn-press px-3 py-2 rounded-2xl bg-avocado font-extrabold text-xs whitespace-nowrap">
+              + Nuovo Traguardo
+            </button>
+          </div>
+
+          <div class="w-full h-2.5 rounded-full app-elevated overflow-hidden">
+            <div id="milestones-progress-bar" class="h-full bg-avocado transition-all duration-300" style="width: 0%"></div>
+          </div>
+        </section>
+
+        <!-- TRAGUARDI RAGGIUNTI (CON DATE E FOTO) -->
+        <section class="app-card rounded-3xl p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="font-bold text-base flex items-center gap-2">🌟 Traguardi Raggiunti</h3>
+            <span id="milestones-achieved-count" class="text-xs font-bold px-2.5 py-1 rounded-full bg-avocado-soft text-avocado">0</span>
+          </div>
+
+          <div id="milestones-achieved-list" class="space-y-3"></div>
+        </section>
+
+        <!-- PROSSIMI TRAGUARDI CLASSICI (DA COMPILARE) -->
+        <section class="app-card rounded-3xl p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <div>
+              <h3 class="font-bold text-base flex items-center gap-2">🎯 Prossime Tappe (0–12 mesi)</h3>
+              <p class="text-[11px] text-muted">Tocca "Registra" quando succede per salvare data e foto</p>
+            </div>
+            <span id="milestones-pending-count" class="text-xs font-semibold px-2.5 py-1 rounded-full app-elevated">0</span>
+          </div>
+
+          <div id="milestones-pending-list" class="space-y-2"></div>
+        </section>
+      </div>
+
+      <!-- ===================================== -->
+      <!-- TAB 5: VISITE & PROMEMORIA            -->
       <!-- ===================================== -->
       <div id="tab-visits" class="hidden space-y-4">
 
@@ -557,6 +604,17 @@
     </div>
 
     <!-- SEZIONI SOLA LETTURA VISIBILI AI NONNI -->
+    <section id="readonly-milestones-section" class="hidden app-card rounded-3xl p-4 space-y-3">
+      <div class="flex items-center justify-between">
+        <div>
+          <h2 class="font-bold text-base flex items-center gap-2">🏆 Traguardi Raggiunti da Francy</h2>
+          <p class="text-xs text-muted">I momenti speciali e le foto dei suoi progressi</p>
+        </div>
+        <span id="readonly-milestones-count" class="text-xs font-bold px-2.5 py-1 rounded-full bg-avocado-soft text-avocado">0</span>
+      </div>
+      <div id="readonly-milestones-list" class="space-y-3"></div>
+    </section>
+
     <section id="readonly-weight-section" class="hidden app-card rounded-3xl p-4 space-y-3">
       <div class="flex items-center justify-between">
         <div>
@@ -614,31 +672,135 @@
 
   </main>
 
-  <!-- BOTTOM NAVIGATION (4 Sezioni principali, nascosta in modalità Nonni) -->
+  <!-- BOTTOM NAVIGATION (5 Sezioni principali, nascosta in modalità Nonni) -->
   <nav id="bottom-nav" class="fixed bottom-0 inset-x-0 z-30 border-t" style="background-color: var(--bg-main); border-color: var(--border-subtle);">
-    <div class="max-w-lg mx-auto grid grid-cols-4 py-2 px-2 gap-1.5">
+    <div class="max-w-lg mx-auto grid grid-cols-5 py-2 px-1.5 gap-1">
       <button type="button" onclick="switchTab('daily')" id="nav-daily"
-        class="btn-press py-2 rounded-2xl bg-avocado-soft text-avocado font-bold text-xs flex flex-col items-center gap-0.5">
+        class="btn-press py-2 rounded-2xl bg-avocado-soft text-avocado font-bold text-[11px] flex flex-col items-center gap-0.5">
         <span class="text-base">🍼</span>
         <span>Diario</span>
       </button>
       <button type="button" onclick="switchTab('weight')" id="nav-weight"
-        class="btn-press py-2 rounded-2xl text-muted font-bold text-xs flex flex-col items-center gap-0.5">
+        class="btn-press py-2 rounded-2xl text-muted font-bold text-[11px] flex flex-col items-center gap-0.5">
         <span class="text-base">⚖️</span>
         <span>Peso</span>
       </button>
       <button type="button" onclick="switchTab('summary')" id="nav-summary"
-        class="btn-press py-2 rounded-2xl text-muted font-bold text-xs flex flex-col items-center gap-0.5">
+        class="btn-press py-2 rounded-2xl text-muted font-bold text-[11px] flex flex-col items-center gap-0.5">
         <span class="text-base">📊</span>
         <span>Riepilogo</span>
       </button>
+      <button type="button" onclick="switchTab('milestones')" id="nav-milestones"
+        class="btn-press py-2 rounded-2xl text-muted font-bold text-[11px] flex flex-col items-center gap-0.5">
+        <span class="text-base">🏆</span>
+        <span>Traguardi</span>
+      </button>
       <button type="button" onclick="switchTab('visits')" id="nav-visits"
-        class="btn-press py-2 rounded-2xl text-muted font-bold text-xs flex flex-col items-center gap-0.5">
+        class="btn-press py-2 rounded-2xl text-muted font-bold text-[11px] flex flex-col items-center gap-0.5">
         <span class="text-base">🩺</span>
         <span>Visite</span>
       </button>
     </div>
   </nav>
+
+  <!-- MODALE REGISTRA / MODIFICA TRAGUARDO CON FOTO -->
+  <div id="modal-milestone" class="hidden fixed inset-0 z-50 bg-black/80 flex items-end sm:items-center justify-center p-4">
+    <div class="app-card w-full max-w-md rounded-3xl p-5 space-y-4 max-h-[92vh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <h3 id="milestone-modal-title" class="font-bold text-lg">🏆 Registra Traguardo</h3>
+        <button type="button" onclick="closeModal('modal-milestone')" class="px-3 py-1 rounded-xl app-elevated text-sm font-bold">✕</button>
+      </div>
+
+      <form id="form-milestone" class="space-y-3.5">
+        <input type="hidden" id="ms-edit-id" />
+
+        <!-- Icona + Titolo -->
+        <div class="space-y-1.5">
+          <label class="block text-[11px] text-muted">Titolo del traguardo *</label>
+          <div class="flex gap-2">
+            <select id="ms-icon" class="px-2.5 py-2.5 rounded-xl app-elevated text-lg font-bold">
+              <option value="🏆">🏆</option>
+              <option value="😊">😊</option>
+              <option value="😂">😂</option>
+              <option value="🧷">🧷</option>
+              <option value="⚖️">⚖️</option>
+              <option value="🔄">🔄</option>
+              <option value="🪑">🪑</option>
+              <option value="🦷">🦷</option>
+              <option value="🐛">🐛</option>
+              <option value="🥄">🥄</option>
+              <option value="🧍">🧍</option>
+              <option value="👋">👋</option>
+              <option value="🗣️">🗣️</option>
+              <option value="👣">👣</option>
+              <option value="🎂">🎂</option>
+              <option value="❤️">❤️</option>
+            </select>
+            <input type="text" id="ms-title" required placeholder="Es. Primo sorriso / Primo bagnetto"
+              class="flex-1 px-3.5 py-2.5 rounded-xl app-elevated text-sm font-bold focus:outline-none focus:border-avocado" />
+          </div>
+        </div>
+
+        <!-- Data del traguardo -->
+        <div>
+          <label class="block text-[11px] text-muted mb-1">Data in cui è successo *</label>
+          <input type="date" id="ms-date" required min="2026-11-14"
+            class="w-full px-3.5 py-2.5 rounded-xl app-elevated text-sm font-bold" />
+        </div>
+
+        <!-- Note -->
+        <div>
+          <label class="block text-[11px] text-muted mb-1">Ricordo / Note (facoltativo)</label>
+          <textarea id="ms-notes" rows="2" placeholder="Es. Ci ha guardati negli occhi e ha fatto un sorrisone enorme!"
+            class="w-full px-3.5 py-2 rounded-xl app-elevated text-sm focus:outline-none focus:border-avocado resize-none"></textarea>
+        </div>
+
+        <!-- Foto (una o più) -->
+        <div class="space-y-2">
+          <div class="flex items-center justify-between">
+            <label class="block text-[11px] text-muted">📸 Foto ricordo (max 5, visibili anche ai nonni)</label>
+            <span id="ms-photo-count" class="text-[11px] font-bold text-avocado">0/5</span>
+          </div>
+
+          <label class="btn-press w-full py-3 px-3 rounded-2xl app-elevated border border-dashed border-avocado text-avocado font-bold text-xs flex items-center justify-center gap-2 cursor-pointer">
+            <span>📷 Aggiungi una o più foto</span>
+            <input type="file" id="ms-photo-input" accept="image/*" multiple onchange="handleMilestonePhotosSelected(event)" class="hidden" />
+          </label>
+
+          <div id="ms-photo-compressing" class="hidden text-center text-xs text-amber-300 font-semibold">
+            ⏳ Ottimizzazione foto in corso...
+          </div>
+
+          <div id="ms-photo-previews" class="grid grid-cols-3 gap-2"></div>
+        </div>
+
+        <button type="submit" id="btn-save-milestone" class="btn-press w-full py-3.5 rounded-2xl bg-avocado font-extrabold text-sm">
+          ✓ Salva Traguardo
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODALE LIGHTBOX FOTO FULLSCREEN -->
+  <div id="modal-photo-viewer" class="hidden fixed inset-0 z-50 bg-black/95 flex flex-col justify-between p-4" onclick="closePhotoViewer(event)">
+    <div class="flex items-center justify-between text-white">
+      <div class="pr-3">
+        <div id="pv-title" class="font-bold text-sm"></div>
+        <div id="pv-subtitle" class="text-xs text-gray-300"></div>
+      </div>
+      <button type="button" onclick="closeModal('modal-photo-viewer')" class="px-3.5 py-1.5 rounded-xl bg-white/15 text-white text-sm font-bold">✕ Chiudi</button>
+    </div>
+
+    <div class="flex-1 flex items-center justify-center my-3 overflow-hidden">
+      <img id="pv-img" src="" alt="Foto traguardo" class="max-h-[75vh] max-w-full rounded-2xl object-contain shadow-2xl" />
+    </div>
+
+    <div id="pv-nav" class="flex items-center justify-center gap-4 pb-2">
+      <button type="button" onclick="stepPhotoViewer(-1)" class="px-4 py-2 rounded-xl bg-white/15 text-white text-xs font-bold">◀ Precedente</button>
+      <span id="pv-counter" class="text-xs text-gray-300 font-bold">1 / 1</span>
+      <button type="button" onclick="stepPhotoViewer(1)" class="px-4 py-2 rounded-xl bg-white/15 text-white text-xs font-bold">Successiva ▶</button>
+    </div>
+  </div>
 
   <!-- MODALE 1: BACHECA NONNI & SYNC FAMIGLIA -->
   <div id="modal-nonni" class="hidden fixed inset-0 z-50 bg-black/75 flex items-end sm:items-center justify-center p-4">
@@ -751,6 +913,7 @@
 
     let db = null;
     let unsubscribeSnapshot = null;
+    let unsubscribeMilestones = null;
     try {
       if (typeof firebase !== "undefined") {
         if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
@@ -761,7 +924,47 @@
     }
 
     // ==========================================
-    // 2. STATO GLOBALE & PERSISTENZA LOCALE
+    // 2. ELENCO TRAGUARDI CLASSICI (0 - 12 MESI)
+    // ==========================================
+    const DEFAULT_MILESTONES_CATALOG = [
+      { id: "ms_def_01", order: 1, icon: "🏥", title: "Dimissioni dall'ospedale (A casa!)", hint: "Primi giorni" },
+      { id: "ms_def_02", order: 2, icon: "🧷", title: "Caduta del cordone ombelicale", hint: "1–3 settimane" },
+      { id: "ms_def_03", order: 3, icon: "⚖️", title: "Recuperato il peso della nascita (3,132 kg)", hint: "~10–14 giorni" },
+      { id: "ms_def_04", order: 4, icon: "🛁", title: "Primo bagnetto completo", hint: "2–3 settimane" },
+      { id: "ms_def_05", order: 5, icon: "😊", title: "Primo vero sorriso sociale", hint: "6–8 settimane" },
+      { id: "ms_def_06", order: 6, icon: "🦒", title: "Tiene su la testa a pancia in giù", hint: "2–3 mesi" },
+      { id: "ms_def_07", order: 7, icon: "😂", title: "Prima risata sonora", hint: "3–4 mesi" },
+      { id: "ms_def_08", order: 8, icon: "🔄", title: "Primo rotolamento (pancia in giù ↔ schiena)", hint: "4–5 mesi" },
+      { id: "ms_def_09", order: 9, icon: "🖐️", title: "Afferra i giochini con le manine", hint: "4–5 mesi" },
+      { id: "ms_def_10", order: 10, icon: "🥄", title: "Primo assaggio / Inizio svezzamento", hint: "~6 mesi" },
+      { id: "ms_def_11", order: 11, icon: "🪑", title: "Sta seduto da solo senza appoggio", hint: "6–8 mesi" },
+      { id: "ms_def_12", order: 12, icon: "🦷", title: "Spunta il primo dentino", hint: "6–10 mesi" },
+      { id: "ms_def_13", order: 13, icon: "🐛", title: "Primo gattonamento", hint: "7–10 mesi" },
+      { id: "ms_def_14", order: 14, icon: "🧍", title: "Si tira in piedi aggrappandosi", hint: "8–11 mesi" },
+      { id: "ms_def_15", order: 15, icon: "👋", title: "Fa ciao con la manina / batte le mani", hint: "9–11 mesi" },
+      { id: "ms_def_16", order: 16, icon: "🗣️", title: "Prima parolina («mamma» / «papà»)", hint: "10–12 mesi" },
+      { id: "ms_def_17", order: 17, icon: "👣", title: "Primi passi da solo", hint: "11–14 mesi" },
+      { id: "ms_def_18", order: 18, icon: "🎂", title: "Primo Compleanno! (1 anno)", hint: "14/11/2027" }
+    ];
+
+    function buildInitialMilestones() {
+      return DEFAULT_MILESTONES_CATALOG.map(m => ({
+        id: m.id,
+        order: m.order,
+        icon: m.icon,
+        title: m.title,
+        hint: m.hint,
+        isDefault: true,
+        achieved: false,
+        dateStr: null,
+        notes: "",
+        photos: [],
+        updatedAt: 0
+      }));
+    }
+
+    // ==========================================
+    // 3. STATO GLOBALE & PERSISTENZA LOCALE
     // ==========================================
     const STORAGE_KEY = "diario_francy_state_v3";
     const urlParams = new URLSearchParams(window.location.search);
@@ -787,6 +990,30 @@
       const a = parseLocalDate(fromDateStr);
       const b = parseLocalDate(toDateStr);
       return Math.round((b - a) / 86400000);
+    }
+
+    function formatAgeAtDate(targetDateStr) {
+      if (!targetDateStr) return "";
+      const birth = parseLocalDate(BIRTH_DATE_STR);
+      const target = parseLocalDate(targetDateStr);
+      const diffDays = Math.max(0, Math.floor((target - birth) / 86400000));
+      const [, , bd] = BIRTH_DATE_STR.split("-").map(Number);
+
+      if (diffDays === 0) return "il giorno della nascita";
+      if (diffDays < 30) {
+        return `a ${diffDays} ${diffDays === 1 ? "giorno" : "giorni"}`;
+      }
+      let months = (target.getFullYear() - birth.getFullYear()) * 12 + (target.getMonth() - birth.getMonth());
+      if (target.getDate() < bd) months--;
+      const lastMonthAnniv = new Date(birth.getFullYear(), birth.getMonth() + months, bd);
+      const remDays = Math.max(0, Math.floor((target - lastMonthAnniv) / 86400000));
+
+      if (months < 12) {
+        return `a ${months} ${months === 1 ? "mese" : "mesi"}${remDays > 0 ? ` e ${remDays}g` : ""}`;
+      }
+      const years = Math.floor(months / 12);
+      const remMonths = months % 12;
+      return `a ${years} ${years === 1 ? "anno" : "anni"}${remMonths > 0 ? ` e ${remMonths}m` : ""}`;
     }
 
     function getFrancyAgeLabel() {
@@ -828,6 +1055,7 @@
       diapers: [],
       weights: [],
       visits: [],
+      milestones: buildInitialMilestones(),
       deletedIds: [],
       timer: {
         status: "idle",
@@ -842,7 +1070,7 @@
     };
 
     let historyNav = {
-      mode: "day", // "day" | "all"
+      mode: "day",
       selectedDate: getLocalDateStr(new Date())
     };
 
@@ -852,6 +1080,21 @@
       interval: null,
       running: false
     };
+
+    function ensureDefaultMilestonesMerged(existingList) {
+      const map = new Map();
+      buildInitialMilestones().forEach(def => map.set(def.id, def));
+      (existingList || []).forEach(item => {
+        if (!item || !item.id) return;
+        const base = map.get(item.id);
+        map.set(item.id, {
+          ...(base || {}),
+          ...item,
+          photos: Array.isArray(item.photos) ? item.photos : []
+        });
+      });
+      return Array.from(map.values());
+    }
 
     function loadLocalState() {
       try {
@@ -863,6 +1106,7 @@
             ...parsed,
             weights: parsed.weights || [],
             visits: parsed.visits || [],
+            milestones: ensureDefaultMilestonesMerged(parsed.milestones),
             timer: { ...state.timer, ...(parsed.timer || {}) },
             deletedIds: parsed.deletedIds || []
           };
@@ -882,7 +1126,14 @@
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
       } catch (e) {
-        console.error("Errore salvataggio locale:", e);
+        console.warn("Storage pieno, salvo senza foto locali (resta su Cloud):", e);
+        try {
+          const slimState = {
+            ...state,
+            milestones: state.milestones.map(m => ({ ...m, photos: [] }))
+          };
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(slimState));
+        } catch (_) {}
       }
     }
 
@@ -1003,7 +1254,7 @@
     }
 
     // ==========================================
-    // 3. SINCRONIZZAZIONE CLOUD FIRESTORE (2 VIE)
+    // 4. SINCRONIZZAZIONE CLOUD FIRESTORE (2 VIE + SOTTOCOLLEZIONE TRAGUARDI)
     // ==========================================
     function setSyncBadge(status, text) {
       const badge = document.getElementById("sync-badge");
@@ -1051,12 +1302,43 @@
       }
     }
 
+    async function pushSingleMilestoneToCloud(milestone) {
+      if (!db || state.readOnlyScreen || !milestone || !milestone.id) return;
+      const code = (state.familyCode || "FRANCY-2026").trim().toUpperCase();
+      if (code.length < 6) return;
+
+      setSyncBadge("syncing", "↻ Salvataggio foto...");
+      try {
+        await db.collection("diario_francy").doc(code)
+          .collection("milestones").doc(milestone.id)
+          .set(milestone, { merge: true });
+        setSyncBadge("ok", "● Sync Live");
+      } catch (err) {
+        console.warn("Errore salvataggio milestone su cloud:", err);
+        setSyncBadge("offline", "● Offline");
+        showToast("Salvato in locale (verifica connessione cloud)");
+      }
+    }
+
+    async function deleteCustomMilestoneFromCloud(id) {
+      if (!db || state.readOnlyScreen || !id) return;
+      const code = (state.familyCode || "FRANCY-2026").trim().toUpperCase();
+      try {
+        await db.collection("diario_francy").doc(code)
+          .collection("milestones").doc(id)
+          .delete();
+      } catch (err) {
+        console.warn("Errore rimozione milestone cloud:", err);
+      }
+    }
+
     function startCloudListener() {
       if (!db) {
         setSyncBadge("offline", "● Offline");
         return;
       }
       if (unsubscribeSnapshot) unsubscribeSnapshot();
+      if (unsubscribeMilestones) unsubscribeMilestones();
 
       const code = (state.familyCode || "FRANCY-2026").trim().toUpperCase();
       if (code.length < 6) return;
@@ -1099,15 +1381,432 @@
           setSyncBadge("offline", "● Offline");
         }
       );
+
+      // Listener sottocollezione Milestones (con foto)
+      unsubscribeMilestones = db.collection("diario_francy").doc(code)
+        .collection("milestones").onSnapshot(
+          (snap) => {
+            const deletedSet = new Set(state.deletedIds || []);
+            const remoteMap = new Map();
+            snap.forEach(doc => {
+              const d = doc.data();
+              if (d && d.id && !deletedSet.has(d.id)) {
+                remoteMap.set(d.id, d);
+              }
+            });
+
+            const mergedMap = new Map();
+            ensureDefaultMilestonesMerged(state.milestones).forEach(localM => {
+              if (!deletedSet.has(localM.id)) {
+                mergedMap.set(localM.id, localM);
+              }
+            });
+
+            remoteMap.forEach((remM, id) => {
+              const locM = mergedMap.get(id);
+              if (!locM || (remM.updatedAt || 0) >= (locM.updatedAt || 0)) {
+                mergedMap.set(id, {
+                  ...(locM || {}),
+                  ...remM,
+                  photos: Array.isArray(remM.photos) ? remM.photos : []
+                });
+              }
+            });
+
+            state.milestones = Array.from(mergedMap.values());
+            saveLocalState();
+            renderMilestonesSection();
+
+            // Se ci sono traguardi raggiunti localmente non ancora su cloud, caricali
+            if (!state.readOnlyScreen) {
+              state.milestones.forEach(m => {
+                if (m.achieved && !remoteMap.has(m.id)) {
+                  pushSingleMilestoneToCloud(m);
+                }
+              });
+            }
+          },
+          (err) => console.warn("Milestones listener:", err)
+        );
     }
 
     function forceCloudSync() {
       pushToCloud();
+      state.milestones.filter(m => m.achieved || !m.isDefault).forEach(m => pushSingleMilestoneToCloud(m));
       showToast("Sincronizzazione cloud avviata!");
     }
 
     // ==========================================
-    // 4. SEZIONE PESO & GRAFICO CRESCITA
+    // 5. SEZIONE TRAGUARDI (MILESTONES & FOTO COMPRESSE)
+    // ==========================================
+    let currentEditingPhotos = [];
+    let photoViewerState = {
+      photos: [],
+      index: 0,
+      title: "",
+      subtitle: ""
+    };
+
+    function compressImageFile(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error("Errore lettura file"));
+        reader.onload = (e) => {
+          const img = new Image();
+          img.onerror = () => reject(new Error("Immagine non valida"));
+          img.onload = () => {
+            const MAX_DIM = 900;
+            let w = img.width;
+            let h = img.height;
+            if (w > MAX_DIM || h > MAX_DIM) {
+              if (w >= h) {
+                h = Math.round((h * MAX_DIM) / w);
+                w = MAX_DIM;
+              } else {
+                w = Math.round((w * MAX_DIM) / h);
+                h = MAX_DIM;
+              }
+            }
+            const canvas = document.createElement("canvas");
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext("2d");
+            ctx.drawImage(img, 0, 0, w, h);
+            const dataUrl = canvas.toDataURL("image/jpeg", 0.72);
+            resolve(dataUrl);
+          };
+          img.src = e.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function openMilestoneModal(milestoneId) {
+      const form = document.getElementById("form-milestone");
+      form.reset();
+      document.getElementById("ms-photo-input").value = "";
+      document.getElementById("ms-photo-compressing").classList.add("hidden");
+
+      const todayStr = getLocalDateStr(new Date());
+      const dateInput = document.getElementById("ms-date");
+      dateInput.min = BIRTH_DATE_STR;
+      dateInput.max = todayStr;
+
+      if (milestoneId) {
+        const ms = state.milestones.find(m => m.id === milestoneId);
+        if (!ms) return;
+        document.getElementById("milestone-modal-title").textContent = ms.achieved ? "✏️ Modifica Traguardo" : "🌟 Registra Traguardo";
+        document.getElementById("ms-edit-id").value = ms.id;
+        document.getElementById("ms-icon").value = ms.icon || "🏆";
+        document.getElementById("ms-title").value = ms.title || "";
+        dateInput.value = ms.dateStr || todayStr;
+        document.getElementById("ms-notes").value = ms.notes || "";
+        currentEditingPhotos = [...(ms.photos || [])];
+      } else {
+        document.getElementById("milestone-modal-title").textContent = "➕ Nuovo Traguardo";
+        document.getElementById("ms-edit-id").value = "";
+        document.getElementById("ms-icon").value = "🏆";
+        document.getElementById("ms-title").value = "";
+        dateInput.value = todayStr;
+        document.getElementById("ms-notes").value = "";
+        currentEditingPhotos = [];
+      }
+
+      renderEditingPhotoPreviews();
+      openModal("modal-milestone");
+    }
+
+    async function handleMilestonePhotosSelected(event) {
+      const files = Array.from(event.target.files || []);
+      if (!files.length) return;
+
+      const slotsLeft = 5 - currentEditingPhotos.length;
+      if (slotsLeft <= 0) {
+        showToast("Massimo 5 foto per traguardo");
+        event.target.value = "";
+        return;
+      }
+
+      const toProcess = files.slice(0, slotsLeft);
+      const loadingEl = document.getElementById("ms-photo-compressing");
+      loadingEl.classList.remove("hidden");
+
+      try {
+        for (const file of toProcess) {
+          const compressed = await compressImageFile(file);
+          currentEditingPhotos.push(compressed);
+        }
+        if (files.length > slotsLeft) {
+          showToast("Aggiunte fino al limite di 5 foto");
+        }
+      } catch (err) {
+        console.error(err);
+        showToast("Impossibile elaborare una delle foto");
+      } finally {
+        loadingEl.classList.add("hidden");
+        event.target.value = "";
+        renderEditingPhotoPreviews();
+      }
+    }
+
+    function removeEditingPhoto(idx) {
+      currentEditingPhotos.splice(idx, 1);
+      renderEditingPhotoPreviews();
+    }
+
+    function renderEditingPhotoPreviews() {
+      const container = document.getElementById("ms-photo-previews");
+      const countEl = document.getElementById("ms-photo-count");
+      if (countEl) countEl.textContent = `${currentEditingPhotos.length}/5`;
+
+      if (!container) return;
+      container.innerHTML = currentEditingPhotos.map((src, idx) => `
+        <div class="relative aspect-square rounded-xl overflow-hidden app-card border">
+          <img src="${src}" alt="Anteprima ${idx + 1}" class="w-full h-full object-cover" />
+          <button type="button" onclick="removeEditingPhoto(${idx})"
+            class="absolute top-1 right-1 w-6 h-6 rounded-full bg-black/75 text-white text-xs font-bold flex items-center justify-center">
+            ✕
+          </button>
+        </div>
+      `).join("");
+    }
+
+    document.getElementById("form-milestone").addEventListener("submit", async function (e) {
+      e.preventDefault();
+      const editId = document.getElementById("ms-edit-id").value;
+      const icon = document.getElementById("ms-icon").value || "🏆";
+      const title = document.getElementById("ms-title").value.trim();
+      const dateStr = document.getElementById("ms-date").value;
+      const notes = document.getElementById("ms-notes").value.trim();
+      if (!title || !dateStr) return;
+
+      const [y, m, d] = dateStr.split("-").map(Number);
+      const ts = new Date(y, m - 1, d, 12, 0, 0).getTime();
+
+      let savedMilestone = null;
+      if (editId) {
+        const existing = state.milestones.find(ms => ms.id === editId);
+        if (existing) {
+          existing.icon = icon;
+          existing.title = title;
+          existing.achieved = true;
+          existing.dateStr = dateStr;
+          existing.timestamp = ts;
+          existing.notes = notes;
+          existing.photos = [...currentEditingPhotos];
+          existing.updatedAt = Date.now();
+          savedMilestone = existing;
+        }
+      }
+
+      if (!savedMilestone) {
+        savedMilestone = {
+          id: "ms_custom_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+          order: 999,
+          icon,
+          title,
+          hint: "Personalizzato",
+          isDefault: false,
+          achieved: true,
+          dateStr,
+          timestamp: ts,
+          notes,
+          photos: [...currentEditingPhotos],
+          updatedAt: Date.now()
+        };
+        state.milestones.push(savedMilestone);
+      }
+
+      saveLocalState();
+      renderMilestonesSection();
+      closeModal("modal-milestone");
+      showToast(`Traguardo "${title}" salvato!`);
+
+      await pushSingleMilestoneToCloud(savedMilestone);
+      syncEventToDedicatedCalendar(
+        `${icon} Traguardo Francy: ${title}`,
+        notes || `Raggiunto ${formatAgeAtDate(dateStr)}`,
+        ts,
+        30
+      );
+    });
+
+    async function resetOrDeleteMilestone(id) {
+      if (state.readOnlyScreen) return;
+      const ms = state.milestones.find(m => m.id === id);
+      if (!ms) return;
+
+      if (ms.isDefault) {
+        ms.achieved = false;
+        ms.dateStr = null;
+        ms.notes = "";
+        ms.photos = [];
+        ms.updatedAt = Date.now();
+        saveLocalState();
+        renderMilestonesSection();
+        await pushSingleMilestoneToCloud(ms);
+        showToast("Traguardo riportato tra quelli da raggiungere");
+      } else {
+        state.deletedIds.push(id);
+        state.milestones = state.milestones.filter(m => m.id !== id);
+        saveLocalState();
+        renderMilestonesSection();
+        pushToCloud();
+        await deleteCustomMilestoneFromCloud(id);
+        showToast("Traguardo eliminato");
+      }
+    }
+
+    function openMilestonePhotoViewer(milestoneId, photoIndex) {
+      const ms = state.milestones.find(m => m.id === milestoneId);
+      if (!ms || !ms.photos || !ms.photos.length) return;
+      const [y, m, d] = (ms.dateStr || "").split("-");
+      const datePretty = d ? `${d}/${m}/${y} (${formatAgeAtDate(ms.dateStr)})` : "";
+
+      photoViewerState = {
+        photos: ms.photos,
+        index: Math.max(0, Math.min(photoIndex || 0, ms.photos.length - 1)),
+        title: `${ms.icon || "🏆"} ${ms.title}`,
+        subtitle: datePretty
+      };
+      updatePhotoViewerUI();
+      openModal("modal-photo-viewer");
+    }
+
+    function stepPhotoViewer(delta) {
+      const len = photoViewerState.photos.length;
+      if (len <= 1) return;
+      photoViewerState.index = (photoViewerState.index + delta + len) % len;
+      updatePhotoViewerUI();
+    }
+
+    function updatePhotoViewerUI() {
+      const { photos, index, title, subtitle } = photoViewerState;
+      document.getElementById("pv-title").textContent = title;
+      document.getElementById("pv-subtitle").textContent = subtitle;
+      document.getElementById("pv-img").src = photos[index] || "";
+      document.getElementById("pv-counter").textContent = `${index + 1} / ${photos.length}`;
+      document.getElementById("pv-nav").classList.toggle("hidden", photos.length <= 1);
+    }
+
+    function closePhotoViewer(event) {
+      if (event && event.target && event.target.id === "modal-photo-viewer") {
+        closeModal("modal-photo-viewer");
+      }
+    }
+
+    function buildAchievedMilestoneCard(ms, isReadOnly) {
+      const [y, m, d] = (ms.dateStr || "").split("-");
+      const datePretty = d ? `${d}/${m}/${y}` : "";
+      const ageAtBadge = ms.dateStr ? formatAgeAtDate(ms.dateStr) : "";
+      const photos = ms.photos || [];
+
+      const photosHtml = photos.length > 0 ? `
+        <div class="grid ${photos.length === 1 ? "grid-cols-1" : photos.length === 2 ? "grid-cols-2" : "grid-cols-3"} gap-2 pt-1.5">
+          ${photos.map((src, idx) => `
+            <button type="button" onclick="openMilestonePhotoViewer('${ms.id}', ${idx})"
+              class="btn-press relative ${photos.length === 1 ? "h-48" : "aspect-square"} rounded-2xl overflow-hidden border border-white/10 block w-full">
+              <img src="${src}" alt="Foto ${escapeHtml(ms.title)}" class="w-full h-full object-cover" loading="lazy" />
+              <span class="absolute bottom-1.5 right-1.5 px-1.5 py-0.5 rounded-md bg-black/65 text-white text-[10px] font-bold">🔍</span>
+            </button>
+          `).join("")}
+        </div>` : "";
+
+      return `
+        <div class="app-elevated rounded-2xl p-3.5 space-y-2 border-l-4 border-l-[#84cc16]">
+          <div class="flex items-start justify-between gap-2">
+            <div class="flex items-start gap-2.5">
+              <span class="text-2xl leading-none mt-0.5">${escapeHtml(ms.icon || "🏆")}</span>
+              <div>
+                <div class="font-extrabold text-sm leading-snug">${escapeHtml(ms.title)}</div>
+                <div class="flex items-center gap-1.5 flex-wrap mt-1">
+                  <span class="text-xs font-bold text-avocado">📅 ${datePretty}</span>
+                  ${ageAtBadge ? `<span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-avocado-soft text-avocado">${ageAtBadge}</span>` : ""}
+                </div>
+              </div>
+            </div>
+
+            ${!isReadOnly ? `
+              <div class="flex items-center gap-1">
+                <button type="button" onclick="openMilestoneModal('${ms.id}')"
+                  class="btn-press px-2 py-1 rounded-lg app-card text-[11px] font-bold text-avocado">
+                  ✏️
+                </button>
+                <button type="button" onclick="resetOrDeleteMilestone('${ms.id}')"
+                  class="px-2 py-1 text-xs text-muted hover:text-red-400" title="Annulla traguardo">
+                  ✕
+                </button>
+              </div>` : ""}
+          </div>
+
+          ${ms.notes ? `<p class="text-xs text-muted italic">📝 ${escapeHtml(ms.notes)}</p>` : ""}
+          ${photosHtml}
+        </div>`;
+    }
+
+    function renderMilestonesSection() {
+      const allMs = state.milestones || [];
+      const achieved = allMs
+        .filter(m => m.achieved)
+        .sort((a, b) => (b.dateStr || "").localeCompare(a.dateStr || "") || (b.updatedAt || 0) - (a.updatedAt || 0));
+
+      const pending = allMs
+        .filter(m => !m.achieved)
+        .sort((a, b) => (a.order || 50) - (b.order || 50));
+
+      const totalCount = allMs.length;
+      const pct = totalCount > 0 ? Math.round((achieved.length / totalCount) * 100) : 0;
+
+      const progText = document.getElementById("milestones-progress-text");
+      const progBar = document.getElementById("milestones-progress-bar");
+      const achCount = document.getElementById("milestones-achieved-count");
+      const pendCount = document.getElementById("milestones-pending-count");
+      const roCount = document.getElementById("readonly-milestones-count");
+
+      if (progText) progText.textContent = `${achieved.length} di ${totalCount} raggiunti (${pct}%)`;
+      if (progBar) progBar.style.width = `${pct}%`;
+      if (achCount) achCount.textContent = achieved.length;
+      if (pendCount) pendCount.textContent = pending.length;
+      if (roCount) roCount.textContent = achieved.length;
+
+      const achListEl = document.getElementById("milestones-achieved-list");
+      if (achListEl) {
+        achListEl.innerHTML = achieved.length === 0
+          ? `<p class="text-xs text-muted text-center py-4">Nessun traguardo ancora registrato. Scegli una tappa qui sotto o aggiungine uno nuovo!</p>`
+          : achieved.map(ms => buildAchievedMilestoneCard(ms, false)).join("");
+      }
+
+      const roListEl = document.getElementById("readonly-milestones-list");
+      if (roListEl) {
+        roListEl.innerHTML = achieved.length === 0
+          ? `<p class="text-xs text-muted py-2">I primi traguardi e le foto di Francy compariranno qui non appena mamma e papà li registreranno!</p>`
+          : achieved.map(ms => buildAchievedMilestoneCard(ms, true)).join("");
+      }
+
+      const pendListEl = document.getElementById("milestones-pending-list");
+      if (pendListEl) {
+        pendListEl.innerHTML = pending.length === 0
+          ? `<p class="text-xs text-avocado font-bold text-center py-3">🎉 Tutti i traguardi in elenco sono stati raggiunti!</p>`
+          : pending.map(ms => `
+            <div class="app-elevated rounded-2xl p-3 flex items-center justify-between gap-2.5">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <span class="text-xl shrink-0">${escapeHtml(ms.icon || "🏆")}</span>
+                <div class="min-w-0">
+                  <div class="font-bold text-xs sm:text-sm leading-snug">${escapeHtml(ms.title)}</div>
+                  ${ms.hint ? `<div class="text-[11px] text-muted">Indicativamente: ${escapeHtml(ms.hint)}</div>` : ""}
+                </div>
+              </div>
+              <button type="button" onclick="openMilestoneModal('${ms.id}')"
+                class="btn-press shrink-0 px-3 py-1.5 rounded-xl bg-avocado-soft border border-avocado text-avocado font-bold text-xs">
+                ✓ Registra
+              </button>
+            </div>
+          `).join("");
+      }
+    }
+
+    // ==========================================
+    // 6. SEZIONE PESO & GRAFICO CRESCITA
     // ==========================================
     function formatKg(kg) {
       return Number(kg).toFixed(3).replace(".", ",") + " kg";
@@ -1443,7 +2142,7 @@
     }
 
     // ==========================================
-    // 5. SEZIONE RIEPILOGO & STATISTICHE GIORNALIERE
+    // 7. SEZIONE RIEPILOGO & STATISTICHE GIORNALIERE
     // ==========================================
     function formatIntervalMinutes(totalMin) {
       if (!totalMin || totalMin <= 0 || isNaN(totalMin)) return "--";
@@ -1477,7 +2176,6 @@
       yesterday.setDate(yesterday.getDate() - 1);
       const yesterdayStr = getLocalDateStr(yesterday);
 
-      // Raggruppa poppate e pannolini per giorno locale
       const dayMap = new Map();
       const ensureDay = (dateStr) => {
         if (!dayMap.has(dateStr)) {
@@ -1548,7 +2246,6 @@
       const latestWSubEl = document.getElementById("kpi-latest-weight-sub");
       const subHeaderEl = document.getElementById("summary-kpi-subtitle");
 
-      // Durata media complessiva su tutte le poppate con durata registrata
       const allValidDurations = state.feedings.filter(f => Number(f.durationMin) > 0);
       const overallTotalDuration = allValidDurations.reduce((s, f) => s + Number(f.durationMin), 0);
       const overallAvgDuration = allValidDurations.length > 0
@@ -1562,7 +2259,6 @@
           : "Nessuna durata registrata";
       }
 
-      // Ripartizione Seno vs Biberon/Giunta
       const totalBreast = state.feedings.filter(f => f.feedType === "Seno").length;
       const totalBottle = state.feedings.filter(f => f.feedType !== "Seno").length;
       const totalAllFeeds = state.feedings.length;
@@ -1629,7 +2325,6 @@
         }
       }
 
-      // KPI Ultimo Peso
       const sortedWeights = [...state.weights].sort((a, b) => b.dateStr.localeCompare(a.dateStr));
       const lastW = sortedWeights[0];
       if (lastW) {
@@ -1642,7 +2337,6 @@
         if (latestWSubEl) latestWSubEl.textContent = "Peso alla nascita (14/11)";
       }
 
-      // Lista giorno per giorno
       const daysCountBadge = document.getElementById("summary-days-count");
       if (daysCountBadge) daysCountBadge.textContent = `${computedDays.length} gg`;
 
@@ -1722,7 +2416,7 @@
     }
 
     // ==========================================
-    // 6. LOGICA POPPATE (ORARIO INIZIO), LATO SX/DX & CRONOMETRO
+    // 8. LOGICA POPPATE, LATO SX/DX & CRONOMETRO
     // ==========================================
     function assignAlternatingSidesIfMissing(feedingsList) {
       const sorted = [...feedingsList].sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
@@ -1928,7 +2622,7 @@
     }
 
     // ==========================================
-    // 7. PANNOLINI, COCCOLE E VISITE
+    // 9. PANNOLINI, COCCOLE E VISITE
     // ==========================================
     function logDiaper(type) {
       const customTime = document.getElementById("diaper-custom-time").value;
@@ -1966,7 +2660,6 @@
       showToast("Registrazione rimossa");
     }
 
-    // Timer Coccole (nel Diario)
     function setCuddleMinutes(min) {
       clearInterval(cuddleTimer.interval);
       cuddleTimer.running = false;
@@ -2020,7 +2713,6 @@
       btn.textContent = cuddleTimer.running ? "⏸ Pausa" : "▶ Avvia";
     }
 
-    // Visite (con Luogo manuale e Note)
     document.getElementById("form-new-visit").addEventListener("submit", function (e) {
       e.preventDefault();
       const title = document.getElementById("visit-title").value.trim();
@@ -2142,7 +2834,7 @@
     }
 
     // ==========================================
-    // 8. CALENDARIO NATIVO ANDROID (CAPACITOR)
+    // 10. CALENDARIO NATIVO ANDROID (CAPACITOR)
     // ==========================================
     function getCalendarPlugin() {
       return window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.CapacitorCalendar;
@@ -2220,11 +2912,17 @@
         await syncEventToDedicatedCalendar(`🩺 ${v.title}`, desc, v.timestamp, 45);
         count++;
       }
+      for (const ms of state.milestones.filter(m => m.achieved && m.dateStr)) {
+        const [y, m, d] = ms.dateStr.split("-").map(Number);
+        const ts = new Date(y, m - 1, d, 12, 0, 0).getTime();
+        await syncEventToDedicatedCalendar(`${ms.icon || "🏆"} Traguardo: ${ms.title}`, ms.notes || formatAgeAtDate(ms.dateStr), ts, 30);
+        count++;
+      }
       showToast(`${count} eventi inviati a Google Calendar!`);
     }
 
     // ==========================================
-    // 9. NONNI, CONDIVISIONE BACKUP JSON & EXCEL
+    // 11. NONNI, CONDIVISIONE BACKUP JSON & EXCEL
     // ==========================================
     function saveFamilySettings() {
       const codeInput = document.getElementById("input-family-code").value.trim().toUpperCase();
@@ -2318,10 +3016,12 @@
           state.diapers = imported.diapers || [];
           state.weights = imported.weights || [];
           state.visits = imported.visits || [];
+          state.milestones = ensureDefaultMilestonesMerged(imported.milestones);
           autoSelectNextBreastSide();
           saveLocalState();
           renderAll();
           pushToCloud();
+          state.milestones.filter(m => m.achieved || !m.isDefault).forEach(m => pushSingleMilestoneToCloud(m));
           closeModal("modal-data");
           showToast("Backup caricato!");
         } catch (err) {
@@ -2362,6 +3062,16 @@
             Durata_Min: ""
           };
         }),
+        ...state.milestones.filter(m => m.achieved && m.dateStr).map(ms => {
+          const [y, m, d] = ms.dateStr.split("-");
+          return {
+            Data: `${d}/${m}/${y}`,
+            Ora_Inizio: "",
+            Categoria: "Traguardo",
+            Dettaglio: `${ms.title} (${formatAgeAtDate(ms.dateStr)})${ms.notes ? " - " + ms.notes : ""}`,
+            Durata_Min: ""
+          };
+        }),
         ...state.visits.map(v => ({
           Data: new Date(v.timestamp).toLocaleDateString("it-IT"),
           Ora_Inizio: v.timeStr || "",
@@ -2394,7 +3104,7 @@
     }
 
     // ==========================================
-    // 10. NAVIGAZIONE STORICO & RENDERING UI
+    // 12. NAVIGAZIONE STORICO & RENDERING UI
     // ==========================================
     function formatHHMM(ts) {
       const d = new Date(ts);
@@ -2724,6 +3434,7 @@
       document.getElementById("readonly-banner").classList.toggle("hidden", !ro);
       document.getElementById("parent-controls-wrapper").classList.toggle("hidden", ro);
       document.getElementById("bottom-nav").classList.toggle("hidden", ro);
+      document.getElementById("readonly-milestones-section").classList.toggle("hidden", !ro);
       document.getElementById("readonly-weight-section").classList.toggle("hidden", !ro);
       document.getElementById("readonly-visits-section").classList.toggle("hidden", !ro);
       document.getElementById("daily-history-section").classList.toggle("hidden", !ro && activeTab !== "daily");
@@ -2747,6 +3458,7 @@
       updateTopStatusBanners();
       renderWeightSection();
       renderSummarySection();
+      renderMilestonesSection();
       renderVisits();
       renderTodayHistory();
     }
@@ -2754,7 +3466,7 @@
     function switchTab(tab) {
       if (state.readOnlyScreen) return;
       activeTab = tab;
-      ["daily", "weight", "summary", "visits"].forEach(t => {
+      ["daily", "weight", "summary", "milestones", "visits"].forEach(t => {
         document.getElementById(`tab-${t}`).classList.toggle("hidden", t !== tab);
         const navBtn = document.getElementById(`nav-${t}`);
         if (t === tab) {
@@ -2772,6 +3484,9 @@
       }
       if (tab === "summary") {
         renderSummarySection();
+      }
+      if (tab === "milestones") {
+        renderMilestonesSection();
       }
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
@@ -2794,7 +3509,7 @@
     }
 
     // ==========================================
-    // 11. AVVIO APPLICAZIONE
+    // 13. AVVIO APPLICAZIONE
     // ==========================================
     function init() {
       loadLocalState();
