@@ -113,11 +113,11 @@
       </div>
     </div>
 
-    <!-- BANNER RIEPILOGO ULTIMI EVENTI (Sempre visibile) -->
+    <!-- BANNER RIEPILOGO ULTIMI EVENTI / POPPATA LIVE (Sempre visibile) -->
     <section class="grid grid-cols-2 gap-3">
-      <div class="app-card rounded-2xl p-3.5">
+      <div id="banner-feed-card" onclick="onBannerFeedCardClick()" class="app-card rounded-2xl p-3.5 cursor-pointer transition">
         <div class="flex items-center justify-between text-xs text-muted mb-1">
-          <span>🍼 Ultima Poppata</span>
+          <span id="banner-feed-title">🍼 Ultima Poppata</span>
           <span id="banner-feed-ago" class="font-semibold text-avocado">--</span>
         </div>
         <div id="banner-feed-main" class="font-bold text-base leading-snug">Nessuna ancora</div>
@@ -131,6 +131,27 @@
         </div>
         <div id="banner-diaper-main" class="font-bold text-base leading-snug">Nessuno ancora</div>
         <div id="banner-diaper-sub" class="text-xs text-muted mt-1">--</div>
+      </div>
+    </section>
+
+    <!-- BARRA RAPIDA POPPATA LIVE (visibile quando sei su Peso/Riepilogo/Traguardi/Visite) -->
+    <section id="floating-active-feed-bar" class="hidden rounded-2xl p-3 bg-avocado-soft border border-avocado flex items-center justify-between gap-2">
+      <div onclick="switchTab('daily')" class="cursor-pointer min-w-0 flex-1">
+        <div class="flex items-center gap-1.5">
+          <span id="floating-feed-dot" class="w-2 h-2 rounded-full bg-avocado animate-pulse shrink-0"></span>
+          <span id="floating-feed-label" class="text-xs font-extrabold text-avocado truncate">Poppata in corso</span>
+        </div>
+        <div id="floating-feed-timer" class="font-mono font-extrabold text-base leading-tight mt-0.5">00:00</div>
+      </div>
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button type="button" id="btn-floating-pause-resume" onclick="toggleActiveFeedPauseResume()"
+          class="btn-press px-2.5 py-2 rounded-xl app-card text-xs font-extrabold">
+          ⏸ Pausa
+        </button>
+        <button type="button" onclick="finishAndSaveTimer()"
+          class="btn-press px-3 py-2 rounded-xl bg-avocado text-xs font-extrabold">
+          ✓ Salva
+        </button>
       </div>
     </section>
 
@@ -205,6 +226,7 @@
             <label class="block text-xs text-muted">Quantità latte (ml):</label>
             <div class="flex items-center gap-2">
               <input type="number" id="input-milk-ml" value="60" min="5" max="400" step="5"
+                oninput="onMilkMlInputChange()"
                 class="w-24 px-3 py-2.5 rounded-xl app-elevated font-bold text-center text-base focus:outline-none focus:border-avocado" />
               <div class="flex gap-1.5 flex-1">
                 <button type="button" onclick="setMilkMl(30)" class="btn-press flex-1 py-2 rounded-xl app-elevated text-xs font-bold">30</button>
@@ -215,8 +237,11 @@
             </div>
           </div>
 
-          <!-- CRONOMETRO POPPATA -->
+          <!-- CRONOMETRO POPPATA SINCRONIZZATO -->
           <div class="app-elevated rounded-2xl p-4 text-center space-y-3">
+            <div id="timer-live-sync-pill" class="hidden inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-avocado-soft text-avocado text-[11px] font-bold">
+              <span>●</span><span>Cronometro condiviso live (Mamma &amp; Papà)</span>
+            </div>
             <div id="timer-display" class="text-4xl font-mono font-extrabold tracking-wider">00:00</div>
             <div id="timer-status-text" class="text-xs text-muted">Pronto per cronometrare la poppata</div>
             <div id="timer-pause-indicator" class="hidden text-xs font-semibold text-amber-400">
@@ -1094,6 +1119,7 @@
       milestoneViews: {},
       deletedIds: [],
       timer: {
+        sessionId: null,
         status: "idle",
         feedingStartTimestamp: null,
         startTimestamp: null,
@@ -1101,7 +1127,8 @@
         accumulatedMs: 0,
         feedType: "Seno",
         breastSide: "Sx",
-        milkMl: 60
+        milkMl: 60,
+        updatedAt: 0
       }
     };
 
@@ -1363,6 +1390,7 @@
           visits: state.visits,
           milestones: getMilestonesPayloadForCloud(),
           milestoneViews: state.milestoneViews || {},
+          timer: state.timer,
           deletedIds: state.deletedIds.slice(-200),
           updatedAt: Date.now()
         }, { merge: true });
@@ -1407,7 +1435,7 @@
       unsubscribeSnapshot = db.collection("diario_francy").doc(code).onSnapshot(
         (doc) => {
           if (!doc.exists) {
-            const hasLocalData = state.feedings.length || state.diapers.length || state.weights.length || state.visits.length || getMilestonesPayloadForCloud().length;
+            const hasLocalData = state.feedings.length || state.diapers.length || state.weights.length || state.visits.length || getMilestonesPayloadForCloud().length || state.timer.status !== "idle";
             if (!state.readOnlyScreen && hasLocalData) {
               pushToCloud();
             } else {
@@ -1430,6 +1458,25 @@
           state.milestoneViews = mergeMilestoneViewsMaps(state.milestoneViews, data.milestoneViews || {});
           if (data.publicUrl && !state.publicUrl) state.publicUrl = data.publicUrl;
 
+          let localTimerIsNewer = false;
+          if (data.timer && typeof data.timer === "object") {
+            const remoteTimerUpdated = Number(data.timer.updatedAt || 0);
+            const localTimerUpdated = Number((state.timer && state.timer.updatedAt) || 0);
+
+            if (remoteTimerUpdated > localTimerUpdated) {
+              state.timer = {
+                ...state.timer,
+                ...data.timer
+              };
+              const mlInp = document.getElementById("input-milk-ml");
+              if (mlInp && state.timer.milkMl) {
+                mlInp.value = state.timer.milkMl;
+              }
+            } else if (localTimerUpdated > remoteTimerUpdated) {
+              localTimerIsNewer = true;
+            }
+          }
+
           autoSelectNextBreastSide();
           saveLocalState();
           renderAll();
@@ -1440,7 +1487,7 @@
 
           const remoteAchievedCount = (data.milestones || []).filter(m => m.achieved).length;
           const remoteTotal = (data.feedings || []).length + (data.diapers || []).length + (data.weights || []).length + (data.visits || []).length + remoteAchievedCount;
-          if (!state.readOnlyScreen && prevTotal > remoteTotal) {
+          if (!state.readOnlyScreen && (prevTotal > remoteTotal || localTimerIsNewer)) {
             pushToCloud();
           }
         },
@@ -2571,8 +2618,10 @@
     }
 
     // ==========================================
-    // 8. LOGICA POPPATE, LATO SX/DX & CRONOMETRO
+    // 8. LOGICA POPPATE, LATO SX/DX & CRONOMETRO CONDIVISO LIVE
     // ==========================================
+    let milkSyncDebounceTimer = null;
+
     function assignAlternatingSidesIfMissing(feedingsList) {
       const sorted = [...feedingsList].sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
       let nextSide = "Dx";
@@ -2603,21 +2652,54 @@
 
     function selectFeedType(type) {
       state.timer.feedType = type;
+      if (state.timer.status !== "idle") {
+        state.timer.updatedAt = Date.now();
+        pushToCloud();
+      }
       saveLocalState();
       updateTimerUI();
+      updateTopStatusBanners();
     }
 
     function selectBreastSide(side) {
       state.timer.breastSide = side;
+      if (state.timer.status !== "idle") {
+        state.timer.updatedAt = Date.now();
+        pushToCloud();
+      }
       saveLocalState();
       updateTimerUI();
+      updateTopStatusBanners();
     }
 
     function setMilkMl(ml) {
       state.timer.milkMl = ml;
       const inp = document.getElementById("input-milk-ml");
       if (inp) inp.value = ml;
+      if (state.timer.status !== "idle") {
+        state.timer.updatedAt = Date.now();
+        pushToCloud();
+      }
       saveLocalState();
+      updateTopStatusBanners();
+    }
+
+    function onMilkMlInputChange() {
+      const inp = document.getElementById("input-milk-ml");
+      if (!inp) return;
+      const val = parseInt(inp.value, 10);
+      if (!isNaN(val) && val > 0) {
+        state.timer.milkMl = val;
+        saveLocalState();
+        updateTopStatusBanners();
+        if (state.timer.status !== "idle") {
+          clearTimeout(milkSyncDebounceTimer);
+          milkSyncDebounceTimer = setTimeout(() => {
+            state.timer.updatedAt = Date.now();
+            pushToCloud();
+          }, 450);
+        }
+      }
     }
 
     function getCurrentTimerElapsedMs() {
@@ -2643,55 +2725,93 @@
 
     function startFeedTimer() {
       const now = Date.now();
+      const mlInp = document.getElementById("input-milk-ml");
+      const currentMl = mlInp ? (parseInt(mlInp.value, 10) || 60) : (state.timer.milkMl || 60);
+
+      state.timer.sessionId = "feed_" + now + "_" + Math.random().toString(36).slice(2, 6);
       state.timer.status = "running";
       state.timer.feedingStartTimestamp = now;
       state.timer.startTimestamp = now;
       state.timer.pausedAtTimestamp = null;
+      state.timer.accumulatedMs = 0;
+      state.timer.milkMl = currentMl;
+      state.timer.updatedAt = now;
+
       saveLocalState();
       updateTimerUI();
+      updateTopStatusBanners();
+      pushToCloud();
+      showToast("Poppata avviata e sincronizzata!");
     }
 
     function pauseFeedTimer() {
       if (state.timer.status !== "running") return;
+      const now = Date.now();
       state.timer.accumulatedMs = getCurrentTimerElapsedMs();
       state.timer.startTimestamp = null;
-      state.timer.pausedAtTimestamp = Date.now();
+      state.timer.pausedAtTimestamp = now;
       state.timer.status = "paused";
+      state.timer.updatedAt = now;
+
       saveLocalState();
       updateTimerUI();
+      updateTopStatusBanners();
+      pushToCloud();
     }
 
     function resumeFeedTimer() {
       if (state.timer.status !== "paused") return;
+      const now = Date.now();
       if (!state.timer.feedingStartTimestamp) {
-        state.timer.feedingStartTimestamp = Date.now() - (state.timer.accumulatedMs || 0);
+        state.timer.feedingStartTimestamp = now - (state.timer.accumulatedMs || 0);
       }
-      state.timer.startTimestamp = Date.now();
+      state.timer.startTimestamp = now;
       state.timer.pausedAtTimestamp = null;
       state.timer.status = "running";
+      state.timer.updatedAt = now;
+
       saveLocalState();
       updateTimerUI();
+      updateTopStatusBanners();
+      pushToCloud();
     }
 
-    function resetFeedTimer() {
+    function toggleActiveFeedPauseResume() {
+      if (state.timer.status === "running") {
+        pauseFeedTimer();
+      } else if (state.timer.status === "paused") {
+        resumeFeedTimer();
+      }
+    }
+
+    function resetFeedTimer(skipCloudPush) {
+      state.timer.sessionId = null;
       state.timer.status = "idle";
       state.timer.feedingStartTimestamp = null;
       state.timer.startTimestamp = null;
       state.timer.pausedAtTimestamp = null;
       state.timer.accumulatedMs = 0;
+      state.timer.updatedAt = Date.now();
+
       saveLocalState();
       updateTimerUI();
+      updateTopStatusBanners();
+      if (!skipCloudPush) {
+        pushToCloud();
+      }
     }
 
     function finishAndSaveTimer() {
+      if (state.timer.status === "idle") return;
       const elapsedMs = getCurrentTimerElapsedMs();
       const durationMin = Math.max(1, Math.round(elapsedMs / 60000));
       const startTs = state.timer.feedingStartTimestamp || state.timer.startTimestamp || (Date.now() - elapsedMs);
       const mlInput = document.getElementById("input-milk-ml");
-      const mlVal = mlInput ? parseInt(mlInput.value, 10) || 60 : state.timer.milkMl;
+      const mlVal = mlInput ? (parseInt(mlInput.value, 10) || state.timer.milkMl || 60) : (state.timer.milkMl || 60);
+      const feedId = state.timer.sessionId || ("feed_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6));
 
       const entry = {
-        id: "feed_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+        id: feedId,
         timestamp: startTs,
         updatedAt: Date.now(),
         feedType: state.timer.feedType,
@@ -2700,10 +2820,13 @@
         durationMin
       };
 
-      state.feedings.unshift(entry);
-      state.feedings.sort((a, b) => b.timestamp - a.timestamp);
+      if (!state.feedings.some(f => f.id === entry.id)) {
+        state.feedings.unshift(entry);
+        state.feedings.sort((a, b) => b.timestamp - a.timestamp);
+      }
+
       historyNav.selectedDate = getLocalDateStr(new Date(startTs));
-      resetFeedTimer();
+      resetFeedTimer(true);
       autoSelectNextBreastSide();
       saveLocalState();
       renderAll();
@@ -2715,6 +2838,12 @@
         entry.durationMin
       );
       showToast(`Poppata salvata (inizio ${formatHHMM(entry.timestamp)})!`);
+    }
+
+    function onBannerFeedCardClick() {
+      if (!state.readOnlyScreen && activeTab !== "daily") {
+        switchTab("daily");
+      }
     }
 
     function toggleManualFeed() {
@@ -3362,6 +3491,10 @@
       document.getElementById("timer-display").textContent = formatMMSS(getCurrentTimerElapsedMs());
       const pauseInd = document.getElementById("timer-pause-indicator");
       const statusTxt = document.getElementById("timer-status-text");
+      const liveSyncPill = document.getElementById("timer-live-sync-pill");
+
+      const isActive = state.timer.status === "running" || state.timer.status === "paused";
+      if (liveSyncPill) liveSyncPill.classList.toggle("hidden", !isActive);
 
       document.getElementById("timer-controls-idle").classList.toggle("hidden", state.timer.status !== "idle");
       document.getElementById("timer-controls-running").classList.toggle("hidden", state.timer.status !== "running");
@@ -3373,7 +3506,7 @@
         const startedStr = activeStartTs ? `Iniziata alle ${formatHHMM(activeStartTs)} • ` : "";
         statusTxt.textContent = state.timer.feedType === "Seno"
           ? `${startedStr}Seno (${state.timer.breastSide}) in corso...`
-          : `${startedStr}${state.timer.feedType} in corso...`;
+          : `${startedStr}${state.timer.feedType} (${state.timer.milkMl || 60} ml) in corso...`;
         pauseInd.classList.add("hidden");
       } else if (state.timer.status === "paused") {
         const startedStr = activeStartTs ? `Iniziata alle ${formatHHMM(activeStartTs)} • ` : "";
@@ -3391,19 +3524,60 @@
       const pill = document.getElementById("suggested-side-pill");
       if (pill) pill.textContent = `Prossima: ${nextSide === "Sx" ? "Sinistra (Sx)" : "Destra (Dx)"}`;
 
-      const lastFeed = state.feedings[0];
-      if (lastFeed) {
-        document.getElementById("banner-feed-ago").textContent = formatTimeAgo(lastFeed.timestamp);
-        document.getElementById("banner-feed-main").textContent =
-          lastFeed.feedType === "Seno"
-            ? `Seno (${lastFeed.breastSide || "Sx"})`
-            : `${lastFeed.feedType} ${lastFeed.milkMl ? lastFeed.milkMl + "ml" : ""}`;
-        document.getElementById("banner-feed-sub").textContent =
-          `Inizio ore ${formatHHMM(lastFeed.timestamp)} • Prossima: ${nextSide}`;
+      const feedCard = document.getElementById("banner-feed-card");
+      const feedTitleEl = document.getElementById("banner-feed-title");
+      const feedAgoEl = document.getElementById("banner-feed-ago");
+      const feedMainEl = document.getElementById("banner-feed-main");
+      const feedSubEl = document.getElementById("banner-feed-sub");
+
+      const isTimerActive = state.timer.status === "running" || state.timer.status === "paused";
+      if (isTimerActive) {
+        const elapsedStr = formatMMSS(getCurrentTimerElapsedMs());
+        const activeStartTs = state.timer.feedingStartTimestamp || state.timer.startTimestamp;
+        const typeDesc = state.timer.feedType === "Seno"
+          ? `Seno (${state.timer.breastSide || "Sx"})`
+          : `${state.timer.feedType} ${state.timer.milkMl ? state.timer.milkMl + "ml" : ""}`;
+
+        if (feedCard) feedCard.className = "rounded-2xl p-3.5 cursor-pointer transition bg-avocado-soft border border-avocado";
+        if (feedTitleEl) feedTitleEl.textContent = state.timer.status === "running" ? "🟢 Poppata in corso" : "⏸ Poppata in pausa";
+        if (feedAgoEl) feedAgoEl.textContent = elapsedStr;
+        if (feedMainEl) feedMainEl.textContent = typeDesc;
+        if (feedSubEl) feedSubEl.textContent = activeStartTs ? `Inizio ore ${formatHHMM(activeStartTs)} • Live` : "Cronometro live";
       } else {
-        document.getElementById("banner-feed-ago").textContent = "--";
-        document.getElementById("banner-feed-main").textContent = "Nessuna ancora";
-        document.getElementById("banner-feed-sub").textContent = `Consigliata: ${nextSide}`;
+        if (feedCard) feedCard.className = "app-card rounded-2xl p-3.5 cursor-pointer transition";
+        if (feedTitleEl) feedTitleEl.textContent = "🍼 Ultima Poppata";
+
+        const lastFeed = state.feedings[0];
+        if (lastFeed) {
+          feedAgoEl.textContent = formatTimeAgo(lastFeed.timestamp);
+          feedMainEl.textContent =
+            lastFeed.feedType === "Seno"
+              ? `Seno (${lastFeed.breastSide || "Sx"})`
+              : `${lastFeed.feedType} ${lastFeed.milkMl ? lastFeed.milkMl + "ml" : ""}`;
+          feedSubEl.textContent =
+            `Inizio ore ${formatHHMM(lastFeed.timestamp)} • Prossima: ${nextSide}`;
+        } else {
+          feedAgoEl.textContent = "--";
+          feedMainEl.textContent = "Nessuna ancora";
+          feedSubEl.textContent = `Consigliata: ${nextSide}`;
+        }
+      }
+
+      // Barra rapida quando sei su un'altra scheda durante una poppata attiva
+      const floatingBar = document.getElementById("floating-active-feed-bar");
+      if (floatingBar) {
+        const showFloating = !state.readOnlyScreen && isTimerActive && activeTab !== "daily";
+        floatingBar.classList.toggle("hidden", !showFloating);
+        if (showFloating) {
+          const typeDesc = state.timer.feedType === "Seno"
+            ? `Seno (${state.timer.breastSide || "Sx"})`
+            : `${state.timer.feedType} (${state.timer.milkMl || 60} ml)`;
+          document.getElementById("floating-feed-label").textContent =
+            state.timer.status === "running" ? `Poppata in corso • ${typeDesc}` : `Poppata in pausa • ${typeDesc}`;
+          document.getElementById("floating-feed-timer").textContent = formatMMSS(getCurrentTimerElapsedMs());
+          document.getElementById("btn-floating-pause-resume").textContent =
+            state.timer.status === "running" ? "⏸ Pausa" : "▶ Riprendi";
+        }
       }
 
       const lastDiaper = state.diapers[0];
@@ -3631,6 +3805,7 @@
         }
       });
       document.getElementById("daily-history-section").classList.toggle("hidden", tab !== "daily");
+      updateTopStatusBanners();
       if (tab === "weight") {
         initWeightFormDefaults();
         renderWeightSection();
