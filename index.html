@@ -5,42 +5,36 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Diario Francy</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Firebase SDK (Compat per funzionamento universale su Android APK e GitHub Pages) -->
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-  <!-- SheetJS per Export Excel -->
-  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
   <style>
-    :root {
-      --bg-main: #0e1410;
-      --bg-card: #162019;
-      --bg-elevated: #1e2b22;
-      --border-subtle: #2a3c30;
-      --text-main: #f1f5f2;
-      --text-muted: #9cb0a2;
+    :root.dark {
+      --bg-main: #0c120e;
+      --bg-card: #141d17;
+      --bg-elevated: #1c2820;
+      --text-main: #f2f7f3;
+      --text-muted: #98ab9d;
+      --border-subtle: rgba(163, 230, 53, 0.14);
       --avocado: #84cc16;
-      --avocado-dark: #4d7c0f;
       --avocado-soft: rgba(132, 204, 22, 0.16);
     }
-    html.light {
-      --bg-main: #f4f7f4;
+    :root.light {
+      --bg-main: #f4f7f2;
       --bg-card: #ffffff;
-      --bg-elevated: #eaf1ec;
-      --border-subtle: #d0dfd4;
-      --text-main: #142118;
-      --text-muted: #526959;
-      --avocado: #5b8c15;
-      --avocado-dark: #3f620e;
-      --avocado-soft: rgba(91, 140, 21, 0.14);
+      --bg-elevated: #ebf1e7;
+      --text-main: #18231b;
+      --text-muted: #5a6d5f;
+      --border-subtle: rgba(77, 124, 15, 0.16);
+      --avocado: #4d7c0f;
+      --avocado-soft: rgba(101, 163, 13, 0.14);
     }
     body {
       background-color: var(--bg-main);
       color: var(--text-main);
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
       -webkit-tap-highlight-color: transparent;
-      user-select: none;
     }
-    input, select, textarea { user-select: text; }
     .app-card {
       background-color: var(--bg-card);
       border: 1px solid var(--border-subtle);
@@ -49,11 +43,13 @@
       background-color: var(--bg-elevated);
       border: 1px solid var(--border-subtle);
     }
+    .text-main { color: var(--text-main); }
     .text-muted { color: var(--text-muted); }
-    .bg-avocado { background-color: var(--avocado); color: #0c1409; }
+    .text-avocado { color: var(--avocado); }
+    .bg-avocado { background-color: #65a30d; color: #ffffff; }
     .bg-avocado-soft { background-color: var(--avocado-soft); }
     .border-avocado { border-color: var(--avocado); }
-    .text-avocado { color: var(--avocado); }
+    .btn-press { transition: transform 0.1s ease, opacity 0.15s ease; }
     .btn-press:active { transform: scale(0.97); }
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
@@ -62,579 +58,538 @@
 <body class="min-h-screen pb-24">
 
   <!-- HEADER -->
-  <header class="sticky top-0 z-30 border-b" style="background-color: var(--bg-main); border-color: var(--border-subtle);" id="main-header">
+  <header class="sticky top-0 z-30 border-b backdrop-blur-md" style="background-color: var(--bg-main); border-color: var(--border-subtle);">
     <div class="max-w-lg mx-auto px-4 py-3 flex items-center justify-between gap-2">
-      <div class="flex items-center gap-2.5">
-        <span class="text-2xl">🥑</span>
-        <div>
-          <div class="flex items-center gap-2">
-            <h1 class="font-bold text-lg leading-tight tracking-tight">Diario Francy</h1>
-            <span id="sync-badge" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-avocado-soft text-avocado">● Cloud</span>
-          </div>
-          <p id="header-subtitle" class="text-xs text-muted">🎂 14/11/2026</p>
+      <div class="min-w-0">
+        <div class="flex items-center gap-2">
+          <h1 class="font-extrabold text-lg tracking-tight truncate">🥑 Diario Francy</h1>
+          <span id="sync-badge" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-avocado-soft text-avocado shrink-0">● Pronto</span>
         </div>
+        <p id="header-subtitle" class="text-[11px] text-muted truncate">🎂 14/11/2026 • FRANCY-2026</p>
       </div>
 
-      <!-- Azioni Header (nascoste in modalità sola lettura Nonni) -->
-      <div id="parent-header-actions" class="flex items-center gap-1.5">
-        <button onclick="openModal('modal-nonni')" class="btn-press px-2.5 py-1.5 rounded-xl app-elevated text-xs font-semibold flex items-center gap-1" title="Bacheca Nonni e Amici">
-          <span>👴👵</span><span class="hidden sm:inline">Nonni</span>
-        </button>
-        <button onclick="openModal('modal-calendar')" class="btn-press px-2.5 py-1.5 rounded-xl app-elevated text-xs font-semibold flex items-center gap-1" title="Calendario Google">
-          <span>📅</span><span class="hidden sm:inline">Sync</span>
-        </button>
-        <button onclick="openModal('modal-data')" class="btn-press px-2.5 py-1.5 rounded-xl app-elevated text-xs font-semibold flex items-center gap-1" title="Backup e Dati">
-          <span>🗄️</span>
-        </button>
-        <button onclick="toggleTheme()" id="btn-theme" class="btn-press px-2.5 py-1.5 rounded-xl app-elevated text-xs font-semibold" title="Cambia tema">
-          ☀️
-        </button>
+      <div id="parent-header-actions" class="flex items-center gap-1.5 shrink-0">
+        <button type="button" onclick="openModal('modal-nonni')" class="btn-press p-2 rounded-xl app-elevated text-sm" title="Nonni &amp; Sync">👴👵</button>
+        <button type="button" onclick="openModal('modal-calendar')" class="btn-press p-2 rounded-xl app-elevated text-sm" title="Calendario">📅</button>
+        <button type="button" onclick="openModal('modal-data')" class="btn-press p-2 rounded-xl app-elevated text-sm" title="Backup &amp; Excel">🗄️</button>
+        <button type="button" id="btn-theme" onclick="toggleTheme()" class="btn-press p-2 rounded-xl app-elevated text-sm" title="Tema">☀️</button>
       </div>
 
-      <!-- Pulsante uscita anteprima sola lettura -->
-      <div id="readonly-header-actions" class="hidden">
-        <button onclick="exitReadOnlyPreview()" id="btn-exit-readonly" class="btn-press px-3 py-1.5 rounded-xl app-elevated text-xs font-semibold">
-          🔒 Esci
+      <div id="readonly-header-actions" class="hidden flex items-center gap-1.5 shrink-0">
+        <button type="button" id="btn-exit-readonly" onclick="exitReadOnlyPreview()"
+          class="btn-press px-3 py-1.5 rounded-xl bg-avocado font-bold text-xs">
+          Esci
         </button>
       </div>
     </div>
   </header>
 
-  <main class="max-w-lg mx-auto px-4 pt-4 space-y-4">
-
-    <!-- BANNER SOLA LETTURA NONNI -->
-    <div id="readonly-banner" class="hidden rounded-2xl p-3.5 bg-avocado-soft border border-avocado">
-      <div class="flex items-center justify-between">
-        <div>
-          <p class="text-sm font-bold text-avocado">👀 Bacheca Famiglia &amp; Nonni (Sola Lettura)</p>
-          <p class="text-xs text-muted mt-0.5">Aggiornamenti in tempo reale di Francy • Nessuna modifica consentita</p>
-        </div>
-        <button onclick="toggleTheme()" class="btn-press px-2.5 py-1.5 rounded-xl app-elevated text-xs">☀️/🌙</button>
-      </div>
+  <!-- BANNER SOLA LETTURA (NONNI & AMICI) -->
+  <div id="readonly-banner" class="hidden bg-avocado-soft border-b border-avocado">
+    <div class="max-w-lg mx-auto px-4 py-2 text-center text-xs font-bold text-avocado">
+      👁️ Bacheca Sola Lettura di Francy • Aggiornata in tempo reale
     </div>
+  </div>
 
-    <!-- BANNER RIEPILOGO ULTIMI EVENTI / POPPATA LIVE (Sempre visibile) -->
-    <section class="grid grid-cols-2 gap-3">
-      <div id="banner-feed-card" onclick="onBannerFeedCardClick()" class="app-card rounded-2xl p-3.5 cursor-pointer transition">
-        <div class="flex items-center justify-between text-xs text-muted mb-1">
-          <span id="banner-feed-title">🍼 Ultima Poppata</span>
-          <span id="banner-feed-ago" class="font-semibold text-avocado">--</span>
-        </div>
-        <div id="banner-feed-main" class="font-bold text-base leading-snug">Nessuna ancora</div>
-        <div id="banner-feed-sub" class="text-xs text-muted mt-1">Pronto per registrare</div>
-      </div>
-
-      <div class="app-card rounded-2xl p-3.5">
-        <div class="flex items-center justify-between text-xs text-muted mb-1">
-          <span>🧷 Ultimo Pannolino</span>
-          <span id="banner-diaper-ago" class="font-semibold text-avocado">--</span>
-        </div>
-        <div id="banner-diaper-main" class="font-bold text-base leading-snug">Nessuno ancora</div>
-        <div id="banner-diaper-sub" class="text-xs text-muted mt-1">--</div>
-      </div>
-    </section>
-
-    <!-- BARRA RAPIDA POPPATA LIVE (visibile quando sei su Peso/Riepilogo/Traguardi/Visite) -->
-    <section id="floating-active-feed-bar" class="hidden rounded-2xl p-3 bg-avocado-soft border border-avocado flex items-center justify-between gap-2">
-      <div onclick="switchTab('daily')" class="cursor-pointer min-w-0 flex-1">
-        <div class="flex items-center gap-1.5">
-          <span id="floating-feed-dot" class="w-2 h-2 rounded-full bg-avocado animate-pulse shrink-0"></span>
-          <span id="floating-feed-label" class="text-xs font-extrabold text-avocado truncate">Poppata in corso</span>
-        </div>
-        <div id="floating-feed-timer" class="font-mono font-extrabold text-base leading-tight mt-0.5">00:00</div>
+  <!-- BARRA FLOTTANTE POPPATA IN CORSO QUANDO SI CAMBIA SCHEDA -->
+  <div id="floating-active-feed-bar" class="hidden sticky top-[61px] z-20 border-b shadow-md" style="background-color: var(--bg-elevated); border-color: var(--avocado);">
+    <div class="max-w-lg mx-auto px-4 py-2 flex items-center justify-between gap-2">
+      <div class="min-w-0">
+        <div id="floating-feed-label" class="text-xs font-bold text-avocado truncate">Poppata in corso</div>
+        <div id="floating-feed-timer" class="font-mono font-extrabold text-sm">00:00</div>
       </div>
       <div class="flex items-center gap-1.5 shrink-0">
         <button type="button" id="btn-floating-pause-resume" onclick="toggleActiveFeedPauseResume()"
-          class="btn-press px-2.5 py-2 rounded-xl app-card text-xs font-extrabold">
+          class="btn-press px-2.5 py-1.5 rounded-xl app-card text-xs font-bold">
           ⏸ Pausa
         </button>
-        <button type="button" onclick="finishAndSaveTimer()"
-          class="btn-press px-3 py-2 rounded-xl bg-avocado text-xs font-extrabold">
-          ✓ Salva
+        <button type="button" onclick="switchTab('daily')"
+          class="btn-press px-2.5 py-1.5 rounded-xl bg-avocado text-xs font-bold">
+          Apri
         </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CONTENUTO PRINCIPALE -->
+  <main class="max-w-lg mx-auto px-4 pt-4 space-y-4">
+
+    <!-- RIEPILOGO RAPIDO IN ALTO -->
+    <section class="space-y-2.5">
+      <div class="grid grid-cols-2 gap-2.5">
+        <div id="banner-feed-card" onclick="onBannerFeedCardClick()" class="app-card rounded-2xl p-3.5 cursor-pointer transition">
+          <div class="flex items-center justify-between gap-1">
+            <span id="banner-feed-title" class="text-[11px] font-bold text-muted">🍼 Ultima Poppata</span>
+            <span id="banner-feed-ago" class="text-[11px] font-extrabold text-avocado">--</span>
+          </div>
+          <div id="banner-feed-main" class="font-extrabold text-sm mt-1 truncate">Nessuna ancora</div>
+          <div id="banner-feed-sub" class="text-[11px] text-muted mt-0.5 truncate">Consigliata: Sx</div>
+        </div>
+
+        <div class="app-card rounded-2xl p-3.5">
+          <div class="flex items-center justify-between gap-1">
+            <span class="text-[11px] font-bold text-muted">🧷 Ultimo Pannolino</span>
+            <span id="banner-diaper-ago" class="text-[11px] font-extrabold text-avocado">--</span>
+          </div>
+          <div id="banner-diaper-main" class="font-extrabold text-sm mt-1 truncate">Nessuno ancora</div>
+          <div id="banner-diaper-sub" class="text-[11px] text-muted mt-0.5 truncate">--</div>
+        </div>
+      </div>
+
+      <div onclick="if(!state.readOnlyScreen) switchTab('weight')" class="app-card rounded-2xl p-3.5 flex items-center justify-between gap-2 cursor-pointer">
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <span class="text-[11px] font-bold text-muted">⚖️ Peso di Oggi</span>
+            <span id="weight-pct-badge" class="hidden text-[11px] font-bold px-2 py-0.5 rounded-full"></span>
+          </div>
+          <div id="banner-weight-sub" class="text-[11px] text-muted mt-0.5 truncate">Non misurato oggi • Nascita (14/11): 3,132 kg</div>
+        </div>
+        <div id="banner-weight-main" class="font-extrabold text-base shrink-0">N/A</div>
       </div>
     </section>
 
-    <!-- CONTENITORE CONTROLLI GENITORI (Nascosto in modalità Nonni) -->
+    <!-- CONTROLLI GENITORI (5 SCHEDE) -->
     <div id="parent-controls-wrapper" class="space-y-4">
 
-      <!-- ============================================= -->
-      <!-- TAB 1: DIARIO (POPPATE, PANNOLINI & COCCOLE)  -->
-      <!-- ============================================= -->
+      <!-- SCHEDA 1: DIARIO QUOTIDIANO -->
       <div id="tab-daily" class="space-y-4">
 
-        <!-- CARD RAPIDA PESATA DI OGGI -->
-        <section onclick="switchTab('weight')" class="btn-press cursor-pointer app-card rounded-2xl p-3.5 flex items-center justify-between gap-3">
-          <div class="space-y-0.5">
-            <div class="flex items-center gap-2 text-xs text-muted">
-              <span>⚖️ Pesata di Oggi</span>
-              <span id="weight-pct-badge" class="hidden text-[11px] font-bold px-2 py-0.5 rounded-full"></span>
+        <!-- CRONOMETRO & REGISTRAZIONE POPPATA -->
+        <section class="app-card rounded-3xl p-4 space-y-3.5">
+          <div class="flex items-center justify-between gap-2">
+            <h2 class="font-bold text-base">🍼 Poppata</h2>
+            <div class="flex items-center gap-1.5">
+              <span id="timer-live-sync-pill" class="hidden text-[11px] font-bold px-2 py-0.5 rounded-full bg-avocado-soft text-avocado">● Live</span>
+              <span id="suggested-side-pill" class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-avocado-soft text-avocado">Prossima: Sinistra (Sx)</span>
             </div>
-            <div id="banner-weight-main" class="font-extrabold text-lg leading-tight">N/A</div>
-            <div id="banner-weight-sub" class="text-[11px] text-muted">Nascita (14/11): 3,132 kg</div>
           </div>
 
-          <span class="px-3 py-2 rounded-xl bg-avocado-soft border border-avocado text-avocado font-bold text-xs whitespace-nowrap">
-            ⚖️ Registra Peso →
-          </span>
-        </section>
-
-        <!-- CARD POPPATA -->
-        <section class="app-card rounded-3xl p-4 space-y-4">
-          <div class="flex items-center justify-between">
-            <h2 class="font-bold text-base flex items-center gap-2">🍼 Registra Poppata</h2>
-            <span id="suggested-side-pill" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-avocado-soft text-avocado">
-              Prossima: Sinistra (Sx)
-            </span>
-          </div>
-
-          <!-- Tipo Poppata -->
           <div class="grid grid-cols-3 gap-2">
-            <button type="button" onclick="selectFeedType('Seno')" data-feed-type="Seno"
-              class="feed-type-btn btn-press py-2.5 px-2 rounded-2xl border text-sm font-bold transition bg-avocado-soft border-avocado text-avocado">
+            <button type="button" data-feed-type="Seno" onclick="selectFeedType('Seno')"
+              class="feed-type-btn btn-press py-2.5 px-2 rounded-2xl border font-bold text-xs bg-avocado-soft border-avocado text-avocado">
               🤱 Seno
             </button>
-            <button type="button" onclick="selectFeedType('Artificiale')" data-feed-type="Artificiale"
-              class="feed-type-btn btn-press py-2.5 px-2 rounded-2xl border text-sm font-bold transition app-elevated">
+            <button type="button" data-feed-type="Artificiale" onclick="selectFeedType('Artificiale')"
+              class="feed-type-btn btn-press py-2.5 px-2 rounded-2xl border font-bold text-xs app-elevated">
               🍼 Artificiale
             </button>
-            <button type="button" onclick="selectFeedType('Giunta')" data-feed-type="Giunta"
-              class="feed-type-btn btn-press py-2.5 px-2 rounded-2xl border text-sm font-bold transition app-elevated">
+            <button type="button" data-feed-type="Giunta" onclick="selectFeedType('Giunta')"
+              class="feed-type-btn btn-press py-2.5 px-2 rounded-2xl border font-bold text-xs app-elevated">
               ➕ Giunta
             </button>
           </div>
 
-          <!-- Selettore Lato Seno (Sx / Dx) -->
-          <div id="breast-side-box" class="space-y-1.5">
-            <div class="flex items-center justify-between text-xs text-muted">
-              <span>Lato prevalente (alterna ad ogni poppata):</span>
+          <!-- SELEZIONE LATO SENO -->
+          <div id="breast-side-box" class="grid grid-cols-2 gap-2.5">
+            <button type="button" id="btn-side-sx" onclick="selectBreastSide('Sx')"
+              class="btn-press py-3 px-3 rounded-2xl border font-bold text-sm flex items-center justify-center gap-2 bg-avocado-soft border-avocado text-avocado">
+              👈 Sinistra (Sx)
+            </button>
+            <button type="button" id="btn-side-dx" onclick="selectBreastSide('Dx')"
+              class="btn-press py-3 px-3 rounded-2xl border font-bold text-sm flex items-center justify-center gap-2 app-elevated">
+              👉 Destra (Dx)
+            </button>
+          </div>
+
+          <!-- QUANTITÀ ML BIBERON / GIUNTA -->
+          <div id="milk-ml-box" class="hidden app-elevated rounded-2xl p-3 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-muted">Quantità latte (ml)</span>
+              <input type="number" id="input-milk-ml" value="60" min="5" max="350" step="5" oninput="onMilkMlInputChange()"
+                class="w-20 px-2.5 py-1 rounded-xl app-card text-right font-extrabold text-sm text-avocado" />
             </div>
-            <div class="grid grid-cols-2 gap-2.5">
-              <button type="button" onclick="selectBreastSide('Sx')" id="btn-side-sx"
-                class="btn-press py-3 px-3 rounded-2xl border font-bold text-sm flex items-center justify-center gap-2 bg-avocado-soft border-avocado text-avocado">
-                ⬅️ Sinistra (Sx)
-              </button>
-              <button type="button" onclick="selectBreastSide('Dx')" id="btn-side-dx"
-                class="btn-press py-3 px-3 rounded-2xl border font-bold text-sm flex items-center justify-center gap-2 app-elevated">
-                ➡️ Destra (Dx)
-              </button>
+            <div class="grid grid-cols-5 gap-1.5">
+              <button type="button" onclick="setMilkMl(30)" class="btn-press py-1.5 rounded-xl app-card text-xs font-bold">30</button>
+              <button type="button" onclick="setMilkMl(60)" class="btn-press py-1.5 rounded-xl app-card text-xs font-bold">60</button>
+              <button type="button" onclick="setMilkMl(90)" class="btn-press py-1.5 rounded-xl app-card text-xs font-bold">90</button>
+              <button type="button" onclick="setMilkMl(120)" class="btn-press py-1.5 rounded-xl app-card text-xs font-bold">120</button>
+              <button type="button" onclick="setMilkMl(150)" class="btn-press py-1.5 rounded-xl app-card text-xs font-bold">150</button>
             </div>
           </div>
 
-          <!-- Box Quantità Latte (ml) -->
-          <div id="milk-ml-box" class="hidden space-y-2">
-            <label class="block text-xs text-muted">Quantità latte (ml):</label>
-            <div class="flex items-center gap-2">
-              <input type="number" id="input-milk-ml" value="60" min="5" max="400" step="5"
-                oninput="onMilkMlInputChange()"
-                class="w-24 px-3 py-2.5 rounded-xl app-elevated font-bold text-center text-base focus:outline-none focus:border-avocado" />
-              <div class="flex gap-1.5 flex-1">
-                <button type="button" onclick="setMilkMl(30)" class="btn-press flex-1 py-2 rounded-xl app-elevated text-xs font-bold">30</button>
-                <button type="button" onclick="setMilkMl(60)" class="btn-press flex-1 py-2 rounded-xl app-elevated text-xs font-bold">60</button>
-                <button type="button" onclick="setMilkMl(90)" class="btn-press flex-1 py-2 rounded-xl app-elevated text-xs font-bold">90</button>
-                <button type="button" onclick="setMilkMl(120)" class="btn-press flex-1 py-2 rounded-xl app-elevated text-xs font-bold">120</button>
-              </div>
-            </div>
-          </div>
-
-          <!-- CRONOMETRO POPPATA SINCRONIZZATO -->
-          <div class="app-elevated rounded-2xl p-4 text-center space-y-3">
-            <div id="timer-live-sync-pill" class="hidden inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-avocado-soft text-avocado text-[11px] font-bold">
-              <span>●</span><span>Cronometro condiviso live (Mamma &amp; Papà)</span>
-            </div>
-            <div id="timer-display" class="text-4xl font-mono font-extrabold tracking-wider">00:00</div>
+          <!-- DISPLAY CRONOMETRO -->
+          <div class="app-elevated rounded-2xl p-4 text-center space-y-1">
+            <div id="timer-display" class="font-mono font-extrabold text-4xl tracking-wider">00:00</div>
             <div id="timer-status-text" class="text-xs text-muted">Pronto per cronometrare la poppata</div>
-            <div id="timer-pause-indicator" class="hidden text-xs font-semibold text-amber-400">
-              ⏸ In pausa da <span id="pause-duration-text">00:00</span> • Riprende o ha finito?
+            <div id="timer-pause-indicator" class="hidden text-xs font-bold text-amber-400 pt-1">
+              ⏸ In pausa da <span id="pause-duration-text">00:00</span>
             </div>
+          </div>
 
-            <div id="timer-controls-idle">
-              <button type="button" onclick="startFeedTimer()"
-                class="btn-press w-full py-3.5 rounded-2xl bg-avocado font-extrabold text-base shadow-lg flex items-center justify-center gap-2">
-                ▶ Avvia Poppata
-              </button>
-            </div>
+          <!-- CONTROLLI CRONOMETRO -->
+          <div id="timer-controls-idle">
+            <button type="button" onclick="startFeedTimer()" class="btn-press w-full py-3.5 rounded-2xl bg-avocado font-extrabold text-sm shadow-lg">
+              ▶ Avvia Poppata
+            </button>
+          </div>
 
-            <div id="timer-controls-running" class="hidden space-y-2">
-              <button type="button" onclick="pauseFeedTimer()"
-                class="btn-press w-full py-3 rounded-2xl bg-amber-500/20 border border-amber-400/50 text-amber-300 font-bold text-sm">
-                ⏸ Pausa • Si è staccato
-              </button>
-              <div class="grid grid-cols-3 gap-2">
-                <button type="button" onclick="finishAndSaveTimer()"
-                  class="btn-press col-span-2 py-3 rounded-2xl bg-avocado font-extrabold text-sm">
-                  ✓ Ha già finito? Salva ora
-                </button>
-                <button type="button" onclick="resetFeedTimer()"
-                  class="btn-press py-3 rounded-2xl app-card text-xs font-semibold text-muted">
-                  Annulla
-                </button>
-              </div>
-            </div>
+          <div id="timer-controls-running" class="hidden grid grid-cols-2 gap-2.5">
+            <button type="button" onclick="pauseFeedTimer()" class="btn-press py-3.5 rounded-2xl app-elevated font-extrabold text-sm">
+              ⏸ Pausa
+            </button>
+            <button type="button" onclick="finishAndSaveTimer()" class="btn-press py-3.5 rounded-2xl bg-avocado font-extrabold text-sm">
+              ✓ Fine &amp; Salva
+            </button>
+          </div>
 
-            <div id="timer-controls-paused" class="hidden space-y-2">
-              <div class="grid grid-cols-2 gap-2">
-                <button type="button" onclick="resumeFeedTimer()"
-                  class="btn-press py-3 rounded-2xl bg-avocado font-extrabold text-sm">
-                  ▶ Riprendi • Si è riattaccato
-                </button>
-                <button type="button" onclick="finishAndSaveTimer()"
-                  class="btn-press py-3 rounded-2xl bg-emerald-500/20 border border-emerald-400 text-emerald-300 font-extrabold text-sm">
-                  ✓ Finito, Salva poppata
-                </button>
-              </div>
-              <button type="button" onclick="resetFeedTimer()"
-                class="btn-press w-full py-2 rounded-xl app-card text-xs text-muted">
-                Annulla cronometro senza salvare
-              </button>
-            </div>
+          <div id="timer-controls-paused" class="hidden grid grid-cols-5 gap-2">
+            <button type="button" onclick="resumeFeedTimer()" class="col-span-2 btn-press py-3.5 rounded-2xl app-elevated font-extrabold text-sm">
+              ▶ Riprendi
+            </button>
+            <button type="button" onclick="finishAndSaveTimer()" class="col-span-2 btn-press py-3.5 rounded-2xl bg-avocado font-extrabold text-sm">
+              ✓ Salva
+            </button>
+            <button type="button" onclick="resetFeedTimer()" class="col-span-1 btn-press py-3.5 rounded-2xl border border-red-500/40 bg-red-500/10 text-red-400 font-extrabold text-sm" title="Annulla">
+              ✕
+            </button>
           </div>
 
           <!-- INSERIMENTO MANUALE POPPATA -->
-          <div class="border-t pt-3" style="border-color: var(--border-subtle);">
-            <button type="button" onclick="toggleManualFeed()" class="w-full text-left text-xs font-semibold text-avocado flex items-center justify-between">
-              <span>+ Poppata già fatta? Inserisci manualmente</span>
+          <div class="pt-1">
+            <button type="button" onclick="toggleManualFeed()" class="w-full py-2 text-xs font-bold text-muted flex items-center justify-center gap-1.5">
+              <span>✍️ Inserisci poppata già fatta</span>
               <span id="manual-feed-arrow">▼</span>
             </button>
-            <div id="manual-feed-box" class="hidden mt-3 space-y-3">
-              <div class="grid grid-cols-2 gap-2.5">
+            <div id="manual-feed-box" class="hidden app-elevated rounded-2xl p-3 mt-1.5 space-y-2.5">
+              <div class="grid grid-cols-2 gap-2">
                 <div>
-                  <label class="block text-[11px] text-muted mb-1">Orario inizio poppata</label>
-                  <input type="time" id="manual-feed-time" class="w-full px-3 py-2 rounded-xl app-elevated text-sm font-bold" />
+                  <label class="block text-[11px] text-muted mb-1">Ora inizio</label>
+                  <input type="time" id="manual-feed-time" class="w-full px-3 py-2 rounded-xl app-card text-xs font-bold" />
                 </div>
                 <div>
                   <label class="block text-[11px] text-muted mb-1">Durata (minuti)</label>
-                  <input type="number" id="manual-feed-duration" value="20" min="1" max="180" class="w-full px-3 py-2 rounded-xl app-elevated text-sm font-bold" />
+                  <input type="number" id="manual-feed-duration" value="15" min="1" max="120" class="w-full px-3 py-2 rounded-xl app-card text-xs font-bold" />
                 </div>
               </div>
-              <button type="button" onclick="saveManualFeed()" class="btn-press w-full py-2.5 rounded-xl bg-avocado font-bold text-sm">
-                Salva poppata manuale
+              <button type="button" onclick="saveManualFeed()" class="btn-press w-full py-2.5 rounded-xl bg-avocado font-extrabold text-xs">
+                ✓ Salva Poppata Manuale
               </button>
             </div>
           </div>
         </section>
 
-        <!-- CARD PANNOLINO (1 TOCCO) -->
-        <section class="app-card rounded-3xl p-4 space-y-3">
-          <div class="flex items-center justify-between">
-            <h2 class="font-bold text-base flex items-center gap-2">🧷 Pannolino (1 tocco)</h2>
-            <div class="flex items-center gap-1.5">
-              <span class="text-[11px] text-muted">Ora:</span>
-              <input type="time" id="diaper-custom-time" class="px-2 py-1 rounded-lg app-elevated text-xs font-semibold" />
-            </div>
-          </div>
-          <div class="grid grid-cols-3 gap-2.5">
-            <button type="button" onclick="logDiaper('Pipì')"
-              class="btn-press py-4 px-2 rounded-2xl app-elevated hover:border-avocado flex flex-col items-center gap-1">
-              <span class="text-2xl">💧</span>
-              <span class="text-xs font-bold">Pipì</span>
-            </button>
-            <button type="button" onclick="logDiaper('Pupù')"
-              class="btn-press py-4 px-2 rounded-2xl app-elevated hover:border-avocado flex flex-col items-center gap-1">
-              <span class="text-2xl">💩</span>
-              <span class="text-xs font-bold">Pupù</span>
-            </button>
-            <button type="button" onclick="logDiaper('Pipì + Pupù')"
-              class="btn-press py-4 px-2 rounded-2xl app-elevated hover:border-avocado flex flex-col items-center gap-1">
-              <span class="text-2xl">💧+💩</span>
-              <span class="text-xs font-bold">Pipì + Pupù</span>
-            </button>
-          </div>
-        </section>
-
-        <!-- CARD COCCOLE -->
+        <!-- REGISTRAZIONE RAPIDA PANNOLINO -->
         <section class="app-card rounded-3xl p-4 space-y-3">
           <div class="flex items-center justify-between gap-2">
-            <div>
-              <h2 class="font-bold text-base flex items-center gap-1.5">🤗 Coccole &amp; Pelle a Pelle</h2>
-              <p class="text-[11px] text-muted">Timer rapido di controllo</p>
-            </div>
-            <div class="flex gap-1">
-              <button type="button" onclick="setCuddleMinutes(5)" data-cuddle-min="5" class="cuddle-preset-btn btn-press px-2 py-1 rounded-lg border app-elevated text-[11px] font-bold">5m</button>
-              <button type="button" onclick="setCuddleMinutes(10)" data-cuddle-min="10" class="cuddle-preset-btn btn-press px-2 py-1 rounded-lg border bg-avocado-soft border-avocado text-avocado text-[11px] font-bold">10m</button>
-              <button type="button" onclick="setCuddleMinutes(15)" data-cuddle-min="15" class="cuddle-preset-btn btn-press px-2 py-1 rounded-lg border app-elevated text-[11px] font-bold">15m</button>
-              <button type="button" onclick="setCuddleMinutes(20)" data-cuddle-min="20" class="cuddle-preset-btn btn-press px-2 py-1 rounded-lg border app-elevated text-[11px] font-bold">20m</button>
+            <h2 class="font-bold text-base">🧷 Cambio Pannolino</h2>
+            <div class="flex items-center gap-1.5">
+              <span class="text-[11px] text-muted">Ora (opz.):</span>
+              <input type="time" id="diaper-custom-time" class="px-2 py-1 rounded-lg app-elevated text-xs font-bold" />
             </div>
           </div>
 
-          <div class="app-elevated rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-3">
-            <div id="cuddle-display" class="text-2xl font-mono font-extrabold text-avocado tracking-wider">10:00</div>
+          <div class="grid grid-cols-3 gap-2">
+            <button type="button" onclick="logDiaper('Pipì')" class="btn-press py-3.5 px-2 rounded-2xl app-elevated font-extrabold text-xs flex flex-col items-center gap-1">
+              <span class="text-xl">💧</span>
+              <span>Pipì</span>
+            </button>
+            <button type="button" onclick="logDiaper('Pupù')" class="btn-press py-3.5 px-2 rounded-2xl app-elevated font-extrabold text-xs flex flex-col items-center gap-1">
+              <span class="text-xl">💩</span>
+              <span>Pupù</span>
+            </button>
+            <button type="button" onclick="logDiaper('Pipì + Pupù')" class="btn-press py-3.5 px-2 rounded-2xl bg-avocado-soft border border-avocado text-avocado font-extrabold text-xs flex flex-col items-center gap-1">
+              <span class="text-xl">💧+💩</span>
+              <span>Entrambi</span>
+            </button>
+          </div>
+        </section>
+
+        <!-- TIMER COCCOLE / PELLE A PELLE -->
+        <section class="app-card rounded-3xl p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="font-bold text-base">🥑 Tempo Coccole</h2>
+            <div class="flex items-center gap-1">
+              <button type="button" data-cuddle-min="5" onclick="setCuddleMinutes(5)" class="cuddle-preset-btn btn-press px-2 py-1 rounded-lg app-elevated text-[11px] font-bold">5m</button>
+              <button type="button" data-cuddle-min="10" onclick="setCuddleMinutes(10)" class="cuddle-preset-btn btn-press px-2 py-1 rounded-lg bg-avocado-soft border border-avocado text-avocado text-[11px] font-bold">10m</button>
+              <button type="button" data-cuddle-min="15" onclick="setCuddleMinutes(15)" class="cuddle-preset-btn btn-press px-2 py-1 rounded-lg app-elevated text-[11px] font-bold">15m</button>
+              <button type="button" data-cuddle-min="20" onclick="setCuddleMinutes(20)" class="cuddle-preset-btn btn-press px-2 py-1 rounded-lg app-elevated text-[11px] font-bold">20m</button>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between gap-3 app-elevated rounded-2xl p-3">
+            <div id="cuddle-display" class="font-mono font-extrabold text-2xl pl-1">10:00</div>
             <div class="flex items-center gap-2">
-              <button type="button" onclick="toggleCuddleTimer()" id="btn-cuddle-toggle"
-                class="btn-press px-3.5 py-2 rounded-xl bg-avocado font-extrabold text-xs">
+              <button type="button" id="btn-cuddle-toggle" onclick="toggleCuddleTimer()" class="btn-press px-4 py-2 rounded-xl bg-avocado font-extrabold text-xs">
                 ▶ Avvia
               </button>
-              <button type="button" onclick="resetCuddleTimer()"
-                class="btn-press px-3 py-2 rounded-xl app-card font-bold text-xs text-muted">
-                ↺ Azzera
+              <button type="button" onclick="resetCuddleTimer()" class="btn-press px-3 py-2 rounded-xl app-card font-bold text-xs">
+                ↺ Reset
               </button>
             </div>
           </div>
         </section>
+
       </div>
 
-      <!-- ===================================== -->
-      <!-- TAB 2: PESO (AGGIUNTA & STORICO)      -->
-      <!-- ===================================== -->
+      <!-- SCHEDA 2: PESO & CRESCITA -->
       <div id="tab-weight" class="hidden space-y-4">
 
+        <!-- INSERIMENTO NUOVA PESATA -->
         <section class="app-card rounded-3xl p-4 space-y-3.5">
-          <div class="flex items-center justify-between">
+          <div class="flex items-center justify-between gap-2">
             <div>
-              <h2 class="font-bold text-base flex items-center gap-2">⚖️ Registra Pesata</h2>
-              <p class="text-[11px] text-muted">Nascita (14/11/2026): <strong class="text-avocado">3,132 kg</strong></p>
+              <h2 class="font-bold text-base">⚖️ Registra Peso</h2>
+              <p class="text-xs text-muted">Nascita (14/11/2026): <strong>3,132 kg</strong></p>
             </div>
-            <span id="weight-tab-today-pill" class="text-xs font-bold px-2.5 py-1 rounded-full app-elevated">
-              Oggi: N/A
-            </span>
+            <span id="weight-tab-today-pill" class="text-xs font-bold px-2.5 py-1 rounded-full bg-avocado-soft text-avocado">Oggi: N/A</span>
           </div>
 
           <form id="form-new-weight" class="space-y-3">
-            <div class="space-y-1.5">
-              <label class="block text-xs text-muted">Giorno della pesata:</label>
-              <div class="grid grid-cols-4 gap-1.5">
-                <button type="button" onclick="setWeightQuickOffset(0)" class="btn-press py-1.5 rounded-xl app-elevated text-xs font-bold">Oggi</button>
-                <button type="button" onclick="setWeightQuickOffset(-1)" class="btn-press py-1.5 rounded-xl app-elevated text-xs font-bold">Ieri</button>
-                <button type="button" onclick="setWeightQuickOffset(-2)" class="btn-press py-1.5 rounded-xl app-elevated text-xs font-bold">2 gg fa</button>
-                <button type="button" onclick="setWeightQuickOffset(-3)" class="btn-press py-1.5 rounded-xl app-elevated text-xs font-bold">3 gg fa</button>
+            <div class="grid grid-cols-2 gap-2.5">
+              <div>
+                <div class="flex items-center justify-between mb-1">
+                  <label class="text-[11px] text-muted">Data pesata</label>
+                  <div class="flex gap-1">
+                    <button type="button" onclick="setWeightQuickOffset(0)" class="text-[10px] font-bold text-avocado underline">Oggi</button>
+                    <span class="text-[10px] text-muted">•</span>
+                    <button type="button" onclick="setWeightQuickOffset(-1)" class="text-[10px] font-bold text-muted underline">Ieri</button>
+                  </div>
+                </div>
+                <input type="date" id="weight-date" onchange="onWeightDateChange()" required
+                  class="w-full px-3 py-2.5 rounded-xl app-elevated text-xs font-bold" />
               </div>
-              <input type="date" id="weight-date" required min="2026-11-14" onchange="onWeightDateChange()"
-                class="w-full px-3 py-2 rounded-xl app-elevated text-sm font-bold mt-1" />
+
+              <div>
+                <label class="block text-[11px] text-muted mb-1">Peso (kg o grammi)</label>
+                <input type="text" id="weight-value" inputmode="decimal" placeholder="Es. 3,250" oninput="updateWeightPreview()" required
+                  class="w-full px-3 py-2.5 rounded-xl app-elevated text-sm font-extrabold" />
+              </div>
             </div>
 
-            <div class="space-y-1">
-              <label class="block text-xs text-muted">Peso (in kg es. 3,080 oppure grammi es. 3080):</label>
-              <input type="text" id="weight-value" inputmode="decimal" required placeholder="Es. 3,080"
-                oninput="updateWeightPreview()"
-                class="w-full px-3.5 py-3 rounded-xl app-elevated text-xl font-extrabold text-center focus:outline-none focus:border-avocado" />
-              <div id="weight-live-preview" class="text-center text-xs text-muted pt-1">
-                Inserisci il peso per vedere la % rispetto ai <strong>3,132 kg</strong>
-              </div>
+            <div id="weight-live-preview" class="app-elevated rounded-xl px-3 py-2 text-xs text-muted text-center">
+              Inserisci il peso per vedere la % rispetto ai <strong>3,132 kg</strong>
             </div>
 
-            <button type="submit" class="btn-press w-full py-3 rounded-2xl bg-avocado font-extrabold text-sm">
+            <button type="submit" class="btn-press w-full py-3.5 rounded-2xl bg-avocado font-extrabold text-sm">
               ✓ Salva Pesata
             </button>
           </form>
         </section>
 
+        <!-- MEDIE DI CRESCITA GIORNALIERA & VARIAZIONE ULTIMA MISURA (PRIMA DELLO STORICO) -->
         <section class="app-card rounded-3xl p-4 space-y-3">
-          <div class="flex items-center justify-between">
+          <div class="flex items-center justify-between gap-2">
             <div>
-              <h3 class="font-bold text-base">📋 Storico Pesate</h3>
-              <p class="text-[11px] text-muted">Confronto con nascita (3,132 kg) e pesata precedente</p>
+              <h2 class="font-bold text-base">📊 Medie di Crescita</h2>
+              <p id="weight-stats-subtitle" class="text-xs text-muted">Variazione ultima misura e ritmi giornalieri</p>
             </div>
-            <span id="weight-count-badge" class="text-xs font-semibold px-2.5 py-1 rounded-full app-elevated">0</span>
+            <span id="weight-last-trend-badge" class="hidden text-xs font-extrabold px-2.5 py-1 rounded-full"></span>
           </div>
 
-          <div id="weight-history-list" class="space-y-2"></div>
+          <!-- VARIAZIONE ULTIMA MISURA -->
+          <div class="app-elevated rounded-2xl p-3.5 flex items-center justify-between gap-3">
+            <div class="min-w-0 space-y-0.5">
+              <div class="text-[11px] font-bold text-muted">Ultima variazione (vs pesata prec.)</div>
+              <div id="weight-last-delta-main" class="font-extrabold text-sm">Nessuna pesata registrata</div>
+              <div id="weight-last-delta-sub" class="text-[11px] text-muted">Aggiungi la prima pesata per vedere aumento o diminuzione</div>
+            </div>
+            <span id="weight-last-delta-pct-pill" class="hidden shrink-0 text-sm font-extrabold px-3 py-1.5 rounded-xl">0,0%</span>
+          </div>
+
+          <!-- GRIGLIA MEDIE GIORNALIERE & SETTIMANALI -->
+          <div class="grid grid-cols-2 gap-2.5">
+            <div class="app-elevated rounded-2xl p-3 space-y-0.5">
+              <div class="text-[11px] font-bold text-muted">📅 Media ultimi 7 gg</div>
+              <div id="wstat-7d-daily" class="text-lg font-extrabold">--</div>
+              <div id="wstat-7d-sub" class="text-[11px] text-muted">In attesa di pesate</div>
+            </div>
+
+            <div class="app-elevated rounded-2xl p-3 space-y-0.5">
+              <div class="text-[11px] font-bold text-muted">🎂 Media dalla nascita</div>
+              <div id="wstat-birth-daily" class="text-lg font-extrabold">--</div>
+              <div id="wstat-birth-sub" class="text-[11px] text-muted">Vs 3,132 kg (14/11)</div>
+            </div>
+
+            <div class="app-elevated rounded-2xl p-3 space-y-0.5">
+              <div id="wstat-nadir-label" class="text-[11px] font-bold text-muted">🚀 Media dal min.</div>
+              <div id="wstat-nadir-daily" class="text-lg font-extrabold">--</div>
+              <div id="wstat-nadir-sub" class="text-[11px] text-muted">--</div>
+            </div>
+
+            <div class="app-elevated rounded-2xl p-3 space-y-0.5">
+              <div class="text-[11px] font-bold text-muted">📈 Ritmo settimanale</div>
+              <div id="wstat-weekly-pace" class="text-lg font-extrabold">--</div>
+              <div id="wstat-weekly-sub" class="text-[11px] text-muted">Target ped.: ~150-210g</div>
+            </div>
+          </div>
         </section>
-      </div>
 
-      <!-- ===================================== -->
-      <!-- TAB 3: RIEPILOGO & STATISTICHE        -->
-      <!-- ===================================== -->
-      <div id="tab-summary" class="hidden space-y-4">
+        <!-- GRAFICO CRESCITA -->
+        <section class="app-card rounded-3xl p-4 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <h2 class="font-bold text-base">📈 Curva del Peso</h2>
+            <span class="text-[11px] text-muted">Tocca un punto</span>
+          </div>
+          <div id="weight-chart-container" class="w-full overflow-x-auto"></div>
+          <div id="weight-chart-selected-info" class="text-xs font-semibold text-avocado text-center"></div>
+        </section>
 
+        <!-- STORICO PESATE -->
         <section class="app-card rounded-3xl p-4 space-y-3">
           <div class="flex items-center justify-between">
-            <div>
-              <h2 class="font-bold text-base flex items-center gap-2">📊 Riepilogo &amp; Medie</h2>
-              <p id="summary-kpi-subtitle" class="text-[11px] text-muted">Statistiche giornaliere di Francy</p>
-            </div>
+            <h2 class="font-bold text-base">📋 Storico Pesate</h2>
+            <span id="weight-count-badge" class="text-xs font-bold px-2.5 py-1 rounded-full app-elevated">0 pesate</span>
+          </div>
+          <div id="weight-history-list" class="space-y-2"></div>
+        </section>
+
+      </div>
+
+      <!-- SCHEDA 3: RIEPILOGO & STATISTICHE -->
+      <div id="tab-summary" class="hidden space-y-4">
+        <section class="app-card rounded-3xl p-4 space-y-3">
+          <div>
+            <h2 class="font-bold text-base">📊 Medie &amp; Statistiche</h2>
+            <p id="summary-kpi-subtitle" class="text-xs text-muted">Panoramica generale</p>
           </div>
 
           <div class="grid grid-cols-2 gap-2.5">
             <div class="app-elevated rounded-2xl p-3 space-y-0.5">
-              <div class="text-[11px] text-muted">🍼 Poppate medie / gg</div>
-              <div id="kpi-avg-feeds" class="text-xl font-extrabold text-avocado">--</div>
+              <div class="text-[11px] text-muted">🍼 Poppate / giorno</div>
+              <div id="kpi-avg-feeds" class="font-extrabold text-lg text-avocado">--</div>
               <div id="kpi-avg-feeds-sub" class="text-[11px] text-muted">--</div>
             </div>
 
             <div class="app-elevated rounded-2xl p-3 space-y-0.5">
-              <div class="text-[11px] text-muted">⏳ Durata media poppata</div>
-              <div id="kpi-avg-duration" class="text-xl font-extrabold text-avocado">--</div>
+              <div class="text-[11px] text-muted">⏳ Durata media</div>
+              <div id="kpi-avg-duration" class="font-extrabold text-lg">--</div>
               <div id="kpi-avg-duration-sub" class="text-[11px] text-muted">--</div>
             </div>
 
             <div class="app-elevated rounded-2xl p-3 space-y-0.5">
-              <div class="text-[11px] text-muted">⏱️ Intervallo medio poppate</div>
-              <div id="kpi-avg-interval" class="text-xl font-extrabold text-avocado">--</div>
-              <div id="kpi-avg-interval-sub" class="text-[11px] text-muted">Tra inizio e successiva</div>
+              <div class="text-[11px] text-muted">⏱️ Intervallo medio</div>
+              <div id="kpi-avg-interval" class="font-extrabold text-lg">--</div>
+              <div id="kpi-avg-interval-sub" class="text-[11px] text-muted">--</div>
             </div>
 
             <div class="app-elevated rounded-2xl p-3 space-y-0.5">
-              <div class="text-[11px] text-muted">🧷 Pannolini medi / gg</div>
-              <div id="kpi-avg-diapers" class="text-xl font-extrabold">--</div>
+              <div class="text-[11px] text-muted">🧷 Pannolini / giorno</div>
+              <div id="kpi-avg-diapers" class="font-extrabold text-lg">--</div>
               <div id="kpi-avg-diapers-sub" class="text-[11px] text-muted">--</div>
-              <div id="kpi-avg-diapers-tot" class="text-[10px] text-muted">--</div>
+              <div id="kpi-avg-diapers-tot" class="text-[10px] text-muted"></div>
             </div>
 
             <div class="app-elevated rounded-2xl p-3 space-y-0.5">
               <div class="text-[11px] text-muted">🤱 Seno vs Biberon</div>
-              <div id="kpi-feed-split" class="text-base font-extrabold">--</div>
+              <div id="kpi-feed-split" class="font-extrabold text-sm pt-0.5">--</div>
               <div id="kpi-feed-split-sub" class="text-[11px] text-muted">--</div>
             </div>
 
             <div class="app-elevated rounded-2xl p-3 space-y-0.5">
-              <div class="text-[11px] text-muted">⚖️ Ultimo Peso</div>
-              <div id="kpi-latest-weight" class="text-xl font-extrabold">--</div>
-              <div id="kpi-latest-weight-sub" class="text-[11px] text-muted">Nascita: 3,132 kg</div>
+              <div class="text-[11px] text-muted">⚖️ Ultimo peso</div>
+              <div id="kpi-latest-weight" class="font-extrabold text-base text-avocado">--</div>
+              <div id="kpi-latest-weight-sub" class="text-[11px] text-muted">--</div>
             </div>
           </div>
-        </section>
-
-        <section class="app-card rounded-3xl p-4 space-y-3">
-          <div>
-            <h3 class="font-bold text-base">📈 Curva di Crescita (Peso)</h3>
-            <p class="text-[11px] text-muted">Ascissa: giorni • Linea tratteggiata: nascita (3,132 kg)</p>
-          </div>
-
-          <div id="weight-chart-selected-info" class="app-elevated rounded-xl px-3 py-2 text-xs text-center font-semibold text-avocado">
-            Tocca un punto sul grafico per i dettagli del giorno
-          </div>
-
-          <div id="weight-chart-container" class="w-full overflow-x-auto"></div>
         </section>
 
         <section class="app-card rounded-3xl p-4 space-y-3">
           <div class="flex items-center justify-between">
-            <div>
-              <h3 class="font-bold text-base">📅 Andamento Giornaliero</h3>
-              <p class="text-[11px] text-muted">Poppate, durata, intervallo e pannolini (pipì/pupù)</p>
-            </div>
-            <span id="summary-days-count" class="text-xs font-semibold px-2.5 py-1 rounded-full app-elevated">0 gg</span>
+            <h2 class="font-bold text-base">📅 Dettaglio Giorno per Giorno</h2>
+            <span id="summary-days-count" class="text-xs font-bold px-2.5 py-1 rounded-full app-elevated">0 gg</span>
           </div>
-
           <div id="daily-stats-list" class="space-y-2.5"></div>
         </section>
       </div>
 
-      <!-- ===================================== -->
-      <!-- TAB 4: TRAGUARDI (MILESTONES & FOTO)  -->
-      <!-- ===================================== -->
+      <!-- SCHEDA 4: TRAGUARDI & RICORDI -->
       <div id="tab-milestones" class="hidden space-y-4">
-
-        <!-- INTESTAZIONE, PROGRESSO & VISUALIZZAZIONI GENERALI -->
         <section class="app-card rounded-3xl p-4 space-y-3">
           <div class="flex items-center justify-between gap-2">
             <div>
-              <h2 class="font-bold text-base flex items-center gap-2">🏆 Traguardi di Francy</h2>
-              <p id="milestones-progress-text" class="text-xs text-muted">0 raggiunti • Primi 12 mesi</p>
+              <h2 class="font-bold text-base">🏆 I Traguardi di Francy</h2>
+              <p id="milestones-progress-text" class="text-xs text-muted">0 di 18 raggiunti (0%)</p>
             </div>
-            <button type="button" onclick="openMilestoneModal(null)"
-              class="btn-press px-3 py-2 rounded-2xl bg-avocado font-extrabold text-xs whitespace-nowrap">
-              + Nuovo Traguardo
-            </button>
-          </div>
-
-          <div class="flex items-center justify-between gap-2 text-xs">
-            <span id="milestones-total-views-pill" class="font-bold px-2.5 py-1 rounded-full bg-avocado-soft text-avocado">
-              👁️ 0 visualizzazioni totali
-            </span>
-            <span class="text-[11px] text-muted">Si aggiorna quando si aprono le foto</span>
+            <span id="milestones-total-views-pill" class="text-[11px] font-bold px-2.5 py-1 rounded-full app-elevated text-muted">👁️ 0 visualizzazioni totali</span>
           </div>
 
           <div class="w-full h-2.5 rounded-full app-elevated overflow-hidden">
             <div id="milestones-progress-bar" class="h-full bg-avocado transition-all duration-300" style="width: 0%"></div>
           </div>
+
+          <button type="button" onclick="openMilestoneModal(null)" class="btn-press w-full py-3 rounded-2xl bg-avocado font-extrabold text-xs">
+            ➕ Aggiungi Nuovo Traguardo / Ricordo con Foto
+          </button>
         </section>
 
-        <!-- TRAGUARDI RAGGIUNTI (CON DATE, VISUALIZZAZIONI E FOTO) -->
         <section class="app-card rounded-3xl p-4 space-y-3">
           <div class="flex items-center justify-between">
-            <h3 class="font-bold text-base flex items-center gap-2">🌟 Traguardi Raggiunti</h3>
-            <span id="milestones-achieved-count" class="text-xs font-bold px-2.5 py-1 rounded-full bg-avocado-soft text-avocado">0</span>
+            <h3 class="font-bold text-sm">🌟 Traguardi Raggiunti</h3>
+            <span id="milestones-achieved-count" class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-avocado-soft text-avocado">0</span>
           </div>
-
           <div id="milestones-achieved-list" class="space-y-3"></div>
         </section>
 
-        <!-- PROSSIMI TRAGUARDI CLASSICI (DA COMPILARE) -->
         <section class="app-card rounded-3xl p-4 space-y-3">
           <div class="flex items-center justify-between">
-            <div>
-              <h3 class="font-bold text-base flex items-center gap-2">🎯 Prossime Tappe (0–12 mesi)</h3>
-              <p class="text-[11px] text-muted">Tocca "Registra" quando succede per salvare data e foto</p>
-            </div>
-            <span id="milestones-pending-count" class="text-xs font-semibold px-2.5 py-1 rounded-full app-elevated">0</span>
+            <h3 class="font-bold text-sm">🎯 Prossime Tappe (0–12 mesi)</h3>
+            <span id="milestones-pending-count" class="text-xs font-bold px-2.5 py-0.5 rounded-full app-elevated">18</span>
           </div>
-
           <div id="milestones-pending-list" class="space-y-2"></div>
         </section>
       </div>
 
-      <!-- ===================================== -->
-      <!-- TAB 5: VISITE & PROMEMORIA            -->
-      <!-- ===================================== -->
+      <!-- SCHEDA 5: VISITE & APPUNTAMENTI -->
       <div id="tab-visits" class="hidden space-y-4">
-
         <section class="app-card rounded-3xl p-4 space-y-3">
           <div class="flex items-center justify-between">
-            <div>
-              <h2 class="font-bold text-base flex items-center gap-2">🩺 Prossime Visite</h2>
-              <p class="text-[11px] text-muted">Ordinate dalla più ravvicinata nel tempo</p>
-            </div>
-            <span id="upcoming-visits-count" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-avocado-soft text-avocado">0</span>
+            <h2 class="font-bold text-base">🩺 Prossime Visite</h2>
+            <span id="upcoming-visits-count" class="text-xs font-bold px-2.5 py-1 rounded-full bg-avocado-soft text-avocado">0</span>
           </div>
-
           <div id="visits-list" class="space-y-2.5"></div>
         </section>
 
         <section class="app-card rounded-3xl p-4 space-y-3">
-          <h3 class="font-bold text-base flex items-center gap-2">➕ Aggiungi Visita o Controllo</h3>
+          <h2 class="font-bold text-base">➕ Nuova Visita / Controllo</h2>
           <form id="form-new-visit" class="space-y-3">
             <div>
-              <label class="block text-[11px] text-muted mb-1">Titolo visita / evento *</label>
-              <input type="text" id="visit-title" required placeholder="Es. Controllo Pediatra / Vaccino / Bilancio salute"
-                class="w-full px-3.5 py-2.5 rounded-xl app-elevated text-sm font-medium focus:outline-none focus:border-avocado" />
+              <label class="block text-[11px] text-muted mb-1">Titolo visita *</label>
+              <input type="text" id="visit-title" required placeholder="Es. Controllo pediatra / Vaccino"
+                class="w-full px-3.5 py-2.5 rounded-xl app-elevated text-sm font-bold" />
             </div>
-
             <div class="grid grid-cols-2 gap-2.5">
               <div>
                 <label class="block text-[11px] text-muted mb-1">Data *</label>
-                <input type="date" id="visit-date" required class="w-full px-3 py-2.5 rounded-xl app-elevated text-sm font-semibold" />
+                <input type="date" id="visit-date" required class="w-full px-3 py-2.5 rounded-xl app-elevated text-xs font-bold" />
               </div>
               <div>
-                <label class="block text-[11px] text-muted mb-1">Ora *</label>
-                <input type="time" id="visit-time" required value="10:00" class="w-full px-3 py-2.5 rounded-xl app-elevated text-sm font-semibold" />
+                <label class="block text-[11px] text-muted mb-1">Ora</label>
+                <input type="time" id="visit-time" value="10:00" class="w-full px-3 py-2.5 rounded-xl app-elevated text-xs font-bold" />
               </div>
             </div>
-
             <div>
-              <label class="block text-[11px] text-muted mb-1">Luogo (inserimento manuale)</label>
-              <input type="text" id="visit-location" placeholder="Es. Studio Dott. Rossi, Via Roma 12 / Consultorio"
-                class="w-full px-3.5 py-2.5 rounded-xl app-elevated text-sm focus:outline-none focus:border-avocado" />
+              <label class="block text-[11px] text-muted mb-1">Luogo / Dottore (facoltativo)</label>
+              <input type="text" id="visit-location" placeholder="Es. Ambulatorio Dr. Rossi"
+                class="w-full px-3.5 py-2.5 rounded-xl app-elevated text-xs" />
             </div>
-
             <div>
-              <label class="block text-[11px] text-muted mb-1">Note</label>
-              <textarea id="visit-notes" rows="2" placeholder="Es. Portare tessera sanitaria, libretto pediatrico, domande per il pediatra..."
-                class="w-full px-3.5 py-2 rounded-xl app-elevated text-sm focus:outline-none focus:border-avocado resize-none"></textarea>
+              <label class="block text-[11px] text-muted mb-1">Note / Domande da fare (facoltativo)</label>
+              <textarea id="visit-notes" rows="2" placeholder="Es. Chiedere per vitamina D..."
+                class="w-full px-3.5 py-2 rounded-xl app-elevated text-xs resize-none"></textarea>
             </div>
-
-            <button type="submit" class="btn-press w-full py-3 rounded-2xl bg-avocado font-extrabold text-sm">
-              ✓ Salva Visita (App + Calendario)
+            <button type="submit" class="btn-press w-full py-3.5 rounded-2xl bg-avocado font-extrabold text-sm">
+              + Aggiungi Visita
             </button>
           </form>
         </section>
 
         <section id="past-visits-section" class="hidden app-card rounded-3xl p-4 space-y-2.5">
-          <h3 class="font-bold text-xs text-muted uppercase tracking-wider">Visite già effettuate</h3>
+          <h3 class="font-bold text-sm text-muted">🗂️ Visite Passate</h3>
           <div id="past-visits-list" class="space-y-2"></div>
         </section>
       </div>
+
     </div>
 
-    <!-- SEZIONI SOLA LETTURA VISIBILI AI NONNI -->
+    <!-- SEZIONI BACHECA SOLA LETTURA (NONNI & AMICI) -->
     <section id="readonly-milestones-section" class="hidden app-card rounded-3xl p-4 space-y-3">
-      <div class="flex items-center justify-between gap-2">
+      <div class="flex items-center justify-between">
         <div>
-          <h2 class="font-bold text-base flex items-center gap-2">🏆 Traguardi Raggiunti da Francy</h2>
-          <p class="text-xs text-muted">Tocca una foto per aprirla e scorrere la galleria</p>
+          <h2 class="font-bold text-base flex items-center gap-2">🏆 I Traguardi di Francy</h2>
+          <p class="text-xs text-muted">Tocca una foto per ingrandirla e scorrere</p>
         </div>
-        <div class="flex items-center gap-1.5 shrink-0">
-          <span id="readonly-milestones-views" class="text-[11px] font-bold px-2 py-1 rounded-full app-elevated text-avocado">👁️ 0</span>
+        <div class="flex items-center gap-1.5">
+          <span id="readonly-milestones-views" class="text-xs font-bold px-2.5 py-1 rounded-full app-elevated text-muted">👁️ 0</span>
           <span id="readonly-milestones-count" class="text-xs font-bold px-2.5 py-1 rounded-full bg-avocado-soft text-avocado">0</span>
         </div>
       </div>
@@ -1352,7 +1307,7 @@
       const badge = document.getElementById("sync-badge");
       if (!badge) return;
       badge.textContent = text;
-      badge.className = "text-[11px] font-semibold px-2 py-0.5 rounded-full ";
+      badge.className = "text-[11px] font-semibold px-2 py-0.5 rounded-full shrink-0 ";
       if (status === "ok") badge.className += "bg-avocado-soft text-avocado";
       else if (status === "syncing") badge.className += "bg-amber-500/20 text-amber-300";
       else badge.className += "bg-red-500/20 text-red-300";
@@ -2057,7 +2012,7 @@
     }
 
     // ==========================================
-    // 6. SEZIONE PESO & GRAFICO CRESCITA
+    // 6. SEZIONE PESO, MEDIE CRESCITA & GRAFICO
     // ==========================================
     function formatKg(kg) {
       return Number(kg).toFixed(3).replace(".", ",") + " kg";
@@ -2070,6 +2025,24 @@
     function formatPctDelta(pct) {
       const sign = pct > 0.001 ? "+" : "";
       return sign + pct.toFixed(1).replace(".", ",") + "%";
+    }
+
+    function formatSignedGrams(grams) {
+      const rounded = Math.round(grams);
+      const sign = rounded > 0 ? "+" : "";
+      return `${sign}${rounded} g`;
+    }
+
+    function formatSignedDailyGrams(gPerDay) {
+      const rounded = Math.round(gPerDay);
+      const sign = rounded > 0 ? "+" : "";
+      return `${sign}${rounded} g/gg`;
+    }
+
+    function formatShortDayMonth(dateStr) {
+      if (!dateStr) return "";
+      const [, m, d] = dateStr.split("-");
+      return `${d}/${m}`;
     }
 
     function parseWeightInputKg(rawStr) {
@@ -2206,6 +2179,182 @@
       });
     }
 
+    function renderWeightStatsSummary(enrichedSeries) {
+      const subtitleEl = document.getElementById("weight-stats-subtitle");
+      const topTrendBadge = document.getElementById("weight-last-trend-badge");
+      const lastDeltaMain = document.getElementById("weight-last-delta-main");
+      const lastDeltaSub = document.getElementById("weight-last-delta-sub");
+      const lastDeltaPctPill = document.getElementById("weight-last-delta-pct-pill");
+
+      const d7DailyEl = document.getElementById("wstat-7d-daily");
+      const d7SubEl = document.getElementById("wstat-7d-sub");
+      const birthDailyEl = document.getElementById("wstat-birth-daily");
+      const birthSubEl = document.getElementById("wstat-birth-sub");
+      const nadirLabelEl = document.getElementById("wstat-nadir-label");
+      const nadirDailyEl = document.getElementById("wstat-nadir-daily");
+      const nadirSubEl = document.getElementById("wstat-nadir-sub");
+      const weeklyPaceEl = document.getElementById("wstat-weekly-pace");
+      const weeklySubEl = document.getElementById("wstat-weekly-sub");
+
+      if (!lastDeltaMain) return;
+
+      if (!enrichedSeries || enrichedSeries.length < 2) {
+        if (subtitleEl) subtitleEl.textContent = "Variazione ultima misura e ritmi giornalieri";
+        if (topTrendBadge) topTrendBadge.classList.add("hidden");
+        lastDeltaMain.textContent = "Nessuna pesata registrata";
+        lastDeltaSub.textContent = "Aggiungi la prima pesata per vedere aumento o diminuzione";
+        if (lastDeltaPctPill) lastDeltaPctPill.classList.add("hidden");
+
+        if (d7DailyEl) d7DailyEl.textContent = "--";
+        if (d7SubEl) d7SubEl.textContent = "In attesa di pesate";
+        if (birthDailyEl) birthDailyEl.textContent = "--";
+        if (birthSubEl) birthSubEl.textContent = "Vs 3,132 kg (14/11)";
+        if (nadirDailyEl) nadirDailyEl.textContent = "--";
+        if (nadirSubEl) nadirSubEl.textContent = "--";
+        if (weeklyPaceEl) weeklyPaceEl.textContent = "--";
+        if (weeklySubEl) weeklySubEl.textContent = "Target ped.: ~150-210g";
+        return;
+      }
+
+      const lastPt = enrichedSeries[enrichedSeries.length - 1];
+      const prevPt = enrichedSeries[enrichedSeries.length - 2];
+
+      // 1. Ultima variazione (vs pesata precedente)
+      const diffPrevGrams = Math.round((lastPt.weightKg - prevPt.weightKg) * 1000);
+      const diffPrevPct = prevPt.weightKg > 0 ? ((lastPt.weightKg - prevPt.weightKg) / prevPt.weightKg) * 100 : 0;
+      const daysBetweenPrev = Math.max(1, diffCalendarDays(prevPt.dateStr, lastPt.dateStr));
+      const dailyPrevRate = diffPrevGrams / daysBetweenPrev;
+
+      let trendText = "● Stabile";
+      let badgeCls = "app-card text-muted";
+      let pillCls = "app-card text-muted";
+      let textColorCls = "";
+
+      if (diffPrevGrams > 0) {
+        trendText = "▲ Aumento";
+        badgeCls = "bg-avocado-soft text-avocado";
+        pillCls = "bg-avocado-soft text-avocado border border-avocado";
+        textColorCls = "text-avocado";
+      } else if (diffPrevGrams < 0) {
+        trendText = "▼ Diminuzione";
+        badgeCls = "bg-amber-500/20 text-amber-300";
+        pillCls = "bg-amber-500/20 text-amber-300 border border-amber-400/50";
+        textColorCls = "text-amber-400";
+      }
+
+      if (subtitleEl) {
+        subtitleEl.textContent = `Ultima pesata: ${formatKg(lastPt.weightKg)} (${formatShortDayMonth(lastPt.dateStr)})`;
+      }
+      if (topTrendBadge) {
+        topTrendBadge.classList.remove("hidden");
+        topTrendBadge.className = `text-xs font-extrabold px-2.5 py-1 rounded-full ${badgeCls}`;
+        topTrendBadge.textContent = trendText;
+      }
+
+      lastDeltaMain.innerHTML = `<span class="${textColorCls}">${formatSignedGrams(diffPrevGrams)}</span> <span class="text-xs font-normal text-muted">(${formatKg(prevPt.weightKg)} → ${formatKg(lastPt.weightKg)})</span>`;
+      lastDeltaSub.textContent = `${formatShortDayMonth(prevPt.dateStr)} → ${formatShortDayMonth(lastPt.dateStr)} (${daysBetweenPrev} ${daysBetweenPrev === 1 ? "giorno" : "giorni"}) • ${formatSignedDailyGrams(dailyPrevRate)}`;
+
+      if (lastDeltaPctPill) {
+        lastDeltaPctPill.classList.remove("hidden");
+        lastDeltaPctPill.className = `shrink-0 text-sm font-extrabold px-3 py-1.5 rounded-xl ${pillCls}`;
+        lastDeltaPctPill.textContent = formatPctDelta(diffPrevPct);
+      }
+
+      // 2. Media ultimi 7 giorni
+      const pastPoints = enrichedSeries.slice(0, -1);
+      const windowCandidates = pastPoints.filter(p => {
+        const d = diffCalendarDays(p.dateStr, lastPt.dateStr);
+        return d >= 5 && d <= 10;
+      });
+      let ref7Pt = null;
+      if (windowCandidates.length > 0) {
+        windowCandidates.sort((a, b) =>
+          Math.abs(diffCalendarDays(a.dateStr, lastPt.dateStr) - 7) -
+          Math.abs(diffCalendarDays(b.dateStr, lastPt.dateStr) - 7)
+        );
+        ref7Pt = windowCandidates[0];
+      } else {
+        const within7 = pastPoints.filter(p => diffCalendarDays(p.dateStr, lastPt.dateStr) <= 7);
+        ref7Pt = within7.length > 0 ? within7[0] : pastPoints[pastPoints.length - 1];
+      }
+
+      const span7Days = Math.max(1, diffCalendarDays(ref7Pt.dateStr, lastPt.dateStr));
+      const grams7 = Math.round((lastPt.weightKg - ref7Pt.weightKg) * 1000);
+      const daily7 = grams7 / span7Days;
+      const pct7 = ref7Pt.weightKg > 0 ? ((lastPt.weightKg - ref7Pt.weightKg) / ref7Pt.weightKg) * 100 : 0;
+
+      if (d7DailyEl) {
+        d7DailyEl.textContent = formatSignedDailyGrams(daily7);
+        d7DailyEl.className = `text-lg font-extrabold ${daily7 >= 0 ? "text-avocado" : "text-amber-400"}`;
+      }
+      if (d7SubEl) {
+        d7SubEl.textContent = `${formatSignedGrams(grams7)} (${formatPctDelta(pct7)}) su ${span7Days} gg`;
+      }
+
+      // 3. Media dalla nascita (14/11 • 3,132 kg)
+      const spanBirthDays = Math.max(1, diffCalendarDays(BIRTH_DATE_STR, lastPt.dateStr));
+      const gramsBirth = Math.round((lastPt.weightKg - BIRTH_WEIGHT_KG) * 1000);
+      const dailyBirth = gramsBirth / spanBirthDays;
+      const pctBirth = calcBirthDeltaPct(lastPt.weightKg);
+
+      if (birthDailyEl) {
+        birthDailyEl.textContent = formatSignedDailyGrams(dailyBirth);
+        birthDailyEl.className = `text-lg font-extrabold ${dailyBirth >= 0 ? "text-avocado" : "text-amber-400"}`;
+      }
+      if (birthSubEl) {
+        birthSubEl.textContent = `${formatSignedGrams(gramsBirth)} (${formatPctDelta(pctBirth)}) in ${spanBirthDays} gg`;
+      }
+
+      // 4. Media dal peso minimo (post-calo fisiologico) oppure media tra pesate
+      let minPt = enrichedSeries[0];
+      for (const p of enrichedSeries) {
+        if (p.weightKg < minPt.weightKg) minPt = p;
+      }
+
+      if (minPt.dateStr < lastPt.dateStr && minPt.weightKg < BIRTH_WEIGHT_KG) {
+        const spanMinDays = Math.max(1, diffCalendarDays(minPt.dateStr, lastPt.dateStr));
+        const gramsMin = Math.round((lastPt.weightKg - minPt.weightKg) * 1000);
+        const dailyMin = gramsMin / spanMinDays;
+        const pctMin = ((lastPt.weightKg - minPt.weightKg) / minPt.weightKg) * 100;
+
+        if (nadirLabelEl) nadirLabelEl.textContent = `🚀 Media dal min. (${formatShortDayMonth(minPt.dateStr)})`;
+        if (nadirDailyEl) {
+          nadirDailyEl.textContent = formatSignedDailyGrams(dailyMin);
+          nadirDailyEl.className = `text-lg font-extrabold ${dailyMin >= 0 ? "text-avocado" : "text-amber-400"}`;
+        }
+        if (nadirSubEl) {
+          nadirSubEl.textContent = `${formatSignedGrams(gramsMin)} (${formatPctDelta(pctMin)}) da ${formatKg(minPt.weightKg)}`;
+        }
+      } else {
+        const firstRecPt = enrichedSeries[1];
+        const spanRecDays = Math.max(1, diffCalendarDays(firstRecPt.dateStr, lastPt.dateStr));
+        const gramsRec = Math.round((lastPt.weightKg - firstRecPt.weightKg) * 1000);
+        const dailyRec = gramsRec / spanRecDays;
+        const pctRec = ((lastPt.weightKg - firstRecPt.weightKg) / firstRecPt.weightKg) * 100;
+
+        if (nadirLabelEl) nadirLabelEl.textContent = "📊 Media tra pesate";
+        if (nadirDailyEl) {
+          nadirDailyEl.textContent = enrichedSeries.length >= 3 ? formatSignedDailyGrams(dailyRec) : formatSignedDailyGrams(dailyBirth);
+          nadirDailyEl.className = "text-lg font-extrabold text-avocado";
+        }
+        if (nadirSubEl) {
+          nadirSubEl.textContent = enrichedSeries.length >= 3
+            ? `${formatSignedGrams(gramsRec)} (${formatPctDelta(pctRec)}) dal ${formatShortDayMonth(firstRecPt.dateStr)}`
+            : `Pesata del ${formatShortDayMonth(lastPt.dateStr)}`;
+        }
+      }
+
+      // 5. Ritmo settimanale proiettato sulla media degli ultimi 7 gg
+      const weeklyGrams = Math.round(daily7 * 7);
+      if (weeklyPaceEl) {
+        weeklyPaceEl.textContent = `${weeklyGrams > 0 ? "+" : ""}${weeklyGrams} g/sett.`;
+        weeklyPaceEl.className = `text-lg font-extrabold ${weeklyGrams >= 140 ? "text-avocado" : weeklyGrams >= 0 ? "" : "text-amber-400"}`;
+      }
+      if (weeklySubEl) {
+        weeklySubEl.textContent = `Su ritmo ${span7Days} gg • Target ~150-210g`;
+      }
+    }
+
     function renderWeightSection() {
       const todayStr = getLocalDateStr(new Date());
       const todayWeight = state.weights.find(w => w.dateStr === todayStr);
@@ -2216,6 +2365,8 @@
       if (countBadge) countBadge.textContent = `${state.weights.length} pesate`;
 
       const enriched = getEnrichedWeightSeries();
+      renderWeightStatsSummary(enriched);
+
       const descSeries = [...enriched].reverse();
       const listEl = document.getElementById("weight-history-list");
       if (listEl) {
@@ -3563,7 +3714,6 @@
         }
       }
 
-      // Barra rapida quando sei su un'altra scheda durante una poppata attiva
       const floatingBar = document.getElementById("floating-active-feed-bar");
       if (floatingBar) {
         const showFloating = !state.readOnlyScreen && isTimerActive && activeTab !== "daily";
