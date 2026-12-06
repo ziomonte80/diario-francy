@@ -1354,7 +1354,38 @@
     }
 
     function getMilestonesPayloadForCloud() {
-      return (state.milestones || []).filter(m => m.achieved || !m.isDefault);
+      // Le vecchie foto salvate nel telefono (base64) NON vanno nel cloud: superano il limite di 1 MB del documento
+      return (state.milestones || [])
+        .filter(m => m.achieved || !m.isDefault)
+        .map(m => ({ ...m, photos: (m.photos || []).filter(p => typeof p === "string" && !p.startsWith("data:")) }));
+    }
+
+    function describeSyncError(err) {
+      const code = (err && err.code) || "";
+      if (code === "permission-denied") return "● Permesso negato";
+      if (code === "resource-exhausted") return "● Limite Firebase";
+      if (code === "invalid-argument") return "● Dati troppo grandi";
+      if (code === "unavailable" || code === "deadline-exceeded" || !navigator.onLine) return "● Offline";
+      return "● Errore " + (code || "sync");
+    }
+
+    function localHasUnsyncedItems(data) {
+      const check = (localArr, remoteArr) => {
+        const remote = new Map((remoteArr || []).map(x => [x && x.id, Number((x && x.updatedAt) || 0)]));
+        return (localArr || []).some(x => x && x.id && (!remote.has(x.id) || Number(x.updatedAt || 0) > remote.get(x.id)));
+      };
+      return check(state.feedings, data.feedings) || check(state.diapers, data.diapers) ||
+        check(state.weights, data.weights) || check(state.visits, data.visits) ||
+        check(getMilestonesPayloadForCloud(), data.milestones);
+    }
+
+    let pushRetryTimer = null;
+    function schedulePushRetry() {
+      if (pushRetryTimer) return;
+      pushRetryTimer = setTimeout(() => {
+        pushRetryTimer = null;
+        pushToCloud();
+      }, 30000);
     }
 
     function reconcileIncomingCloudData(data, isFromServer) {
@@ -1363,8 +1394,7 @@
       const deletedSet = new Set([...(state.deletedIds || []), ...(data.deletedIds || [])]);
       state.deletedIds = Array.from(deletedSet).slice(-300);
 
-      const prevAchievedCount = state.milestones.filter(m => m.achieved).length;
-      const prevTotal = state.feedings.length + state.diapers.length + state.weights.length + state.visits.length + prevAchievedCount;
+      const localHadUnsynced = localHasUnsyncedItems(data);
 
       state.feedings = mergeById(state.feedings, data.feedings, deletedSet);
       state.diapers = mergeById(state.diapers, data.diapers, deletedSet);
@@ -1436,9 +1466,8 @@
       }
       setSyncBadge("ok", state.readOnlyScreen ? "● Live Nonni" : "● Sync Live");
 
-      const remoteAchievedCount = (data.milestones || []).filter(m => m.achieved).length;
-      const remoteTotal = (data.feedings || []).length + (data.diapers || []).length + (data.weights || []).length + (data.visits || []).length + remoteAchievedCount;
-      if (isFromServer && !state.readOnlyScreen && (prevTotal > remoteTotal || localTimerIsNewer)) {
+      // Se un invio è appena fallito aspetto il nuovo tentativo programmato: evita il ciclo verde/rosso ogni secondo
+      if (isFromServer && !state.readOnlyScreen && !pushRetryTimer && (localHadUnsynced || localTimerIsNewer)) {
         pushToCloud();
       }
     }
@@ -1459,7 +1488,7 @@
         return true;
       } catch (err) {
         console.warn("Impossibile contattare il server al risveglio:", err);
-        setSyncBadge("offline", "● Offline");
+        setSyncBadge("offline", describeSyncError(err));
         return false;
       }
     }
@@ -1486,10 +1515,12 @@
           updatedAt: Date.now()
         }, { merge: true });
         setSyncBadge("ok", "● Sync Live");
+        if (pushRetryTimer) { clearTimeout(pushRetryTimer); pushRetryTimer = null; }
         return true;
       } catch (err) {
         console.warn("Errore invio cloud:", err);
-        setSyncBadge("offline", "● Offline");
+        setSyncBadge("offline", describeSyncError(err));
+        schedulePushRetry();
         return false;
       }
     }
@@ -1514,7 +1545,7 @@
 
     function startCloudListener() {
       if (!db) {
-        setSyncBadge("offline", "● Offline");
+        setSyncBadge("offline", "● Firebase non caricato");
         return;
       }
       if (unsubscribeSnapshot) unsubscribeSnapshot();
@@ -1539,7 +1570,9 @@
         },
         (err) => {
           console.warn("Listener offline:", err);
-          setSyncBadge("offline", "● Offline");
+          setSyncBadge("offline", describeSyncError(err));
+          // Il listener si chiude dopo un errore: lo riattivo tra 15 secondi
+          setTimeout(startCloudListener, 15000);
         }
       );
     }
@@ -1571,7 +1604,8 @@
     async function forceCloudSync() {
       await syncFromServerNow(false);
       const ok = await pushToCloud();
-      showToast(ok ? "Sincronizzazione cloud completata!" : "Errore sync: verifica connessione");
+      const badge = document.getElementById("sync-badge");
+      showToast(ok ? "Sincronizzazione cloud completata!" : `Errore sync: ${badge ? badge.textContent.replace("● ", "") : "verifica connessione"}`);
     }
 
     // ==========================================
