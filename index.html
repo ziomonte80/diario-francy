@@ -164,6 +164,23 @@
             </div>
           </div>
 
+          <!-- AVVISO ANTI-DIMENTICANZA POPPATA APERTA DA OLTRE 3 ORE -->
+          <div id="stale-timer-warning-box" class="hidden rounded-2xl p-3 border border-amber-400/50 bg-amber-500/15 space-y-2">
+            <div class="text-xs font-bold text-amber-300">
+              ⚠️ Poppata ancora aperta da oltre 3 ore (<span id="stale-timer-start-label">--:--</span>). È già stata interrotta?
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <button type="button" onclick="dismissStaleFeedTimer()"
+                class="btn-press py-2 px-2 rounded-xl border border-red-400/40 bg-red-500/20 text-red-200 font-extrabold text-[11px]">
+                ✕ Annulla (già interrotta)
+              </button>
+              <button type="button" onclick="saveStaleFeedWithDefaultDuration()"
+                class="btn-press py-2 px-2 rounded-xl bg-avocado font-extrabold text-[11px]">
+                ✓ Salva come 15 min
+              </button>
+            </div>
+          </div>
+
           <div class="grid grid-cols-3 gap-2">
             <button type="button" data-feed-type="Seno" onclick="selectFeedType('Seno')"
               class="feed-type-btn btn-press py-2.5 px-2 rounded-2xl border font-bold text-xs bg-avocado-soft border-avocado text-avocado">
@@ -366,7 +383,7 @@
           </form>
         </section>
 
-        <!-- MEDIE DI CRESCITA GIORNALIERA & VARIAZIONE ULTIMA MISURA (PRIMA DELLO STORICO) -->
+        <!-- MEDIE DI CRESCITA GIORNALIERA & VARIAZIONE ULTIMA MISURA -->
         <section class="app-card rounded-3xl p-4 space-y-3">
           <div class="flex items-center justify-between gap-2">
             <div>
@@ -376,7 +393,6 @@
             <span id="weight-last-trend-badge" class="hidden text-xs font-extrabold px-2.5 py-1 rounded-full"></span>
           </div>
 
-          <!-- VARIAZIONE ULTIMA MISURA -->
           <div class="app-elevated rounded-2xl p-3.5 flex items-center justify-between gap-3">
             <div class="min-w-0 space-y-0.5">
               <div class="text-[11px] font-bold text-muted">Ultima variazione (vs pesata prec.)</div>
@@ -386,7 +402,6 @@
             <span id="weight-last-delta-pct-pill" class="hidden shrink-0 text-sm font-extrabold px-3 py-1.5 rounded-xl">0,0%</span>
           </div>
 
-          <!-- GRIGLIA MEDIE GIORNALIERE & SETTIMANALI -->
           <div class="grid grid-cols-2 gap-2.5">
             <div class="app-elevated rounded-2xl p-3 space-y-0.5">
               <div class="text-[11px] font-bold text-muted">📅 Media ultimi 7 gg</div>
@@ -508,7 +523,7 @@
           </div>
 
           <button type="button" onclick="openMilestoneModal(null)" class="btn-press w-full py-3 rounded-2xl bg-avocado font-extrabold text-xs">
-            ➕ Aggiungi Nuovo Traguardo / Ricordo con Foto
+            ➕ Aggiungi Nuovo Traguardo con Foto o Video
           </button>
         </section>
 
@@ -586,7 +601,7 @@
       <div class="flex items-center justify-between">
         <div>
           <h2 class="font-bold text-base flex items-center gap-2">🏆 I Traguardi di Francy</h2>
-          <p class="text-xs text-muted">Tocca una foto per ingrandirla e scorrere</p>
+          <p class="text-xs text-muted">Tocca una foto o un video per ingrandire</p>
         </div>
         <div class="flex items-center gap-1.5">
           <span id="readonly-milestones-views" class="text-xs font-bold px-2.5 py-1 rounded-full app-elevated text-muted">👁️ 0</span>
@@ -683,7 +698,7 @@
     </div>
   </nav>
 
-  <!-- MODALE REGISTRA / MODIFICA TRAGUARDO CON FOTO -->
+  <!-- MODALE REGISTRA / MODIFICA TRAGUARDO CON FOTO & VIDEO -->
   <div id="modal-milestone" class="hidden fixed inset-0 z-50 bg-black/80 flex items-end sm:items-center justify-center p-4">
     <div class="app-card w-full max-w-md rounded-3xl p-5 space-y-4 max-h-[92vh] overflow-y-auto">
       <div class="flex items-center justify-between">
@@ -733,18 +748,18 @@
         </div>
 
         <div class="space-y-2">
-          <div class="flex items-center justify-between">
-            <label class="block text-[11px] text-muted">📸 Foto ricordo (max 3, visibili anche ai nonni)</label>
-            <span id="ms-photo-count" class="text-[11px] font-bold text-avocado">0/3</span>
+          <div class="flex items-center justify-between gap-2">
+            <label class="block text-[11px] text-muted">📸 Foto (max 15) &amp; 🎬 Video (max 2, 15s)</label>
+            <span id="ms-photo-count" class="text-[11px] font-bold text-avocado shrink-0">0/15 foto • 0/2 video</span>
           </div>
 
-          <label class="btn-press w-full py-3 px-3 rounded-2xl app-elevated border border-dashed border-avocado text-avocado font-bold text-xs flex items-center justify-center gap-2 cursor-pointer">
-            <span>📷 Aggiungi una o più foto</span>
-            <input type="file" id="ms-photo-input" accept="image/*" multiple onchange="handleMilestonePhotosSelected(event)" class="hidden" />
+          <label id="ms-upload-label" class="btn-press w-full py-3 px-3 rounded-2xl app-elevated border border-dashed border-avocado text-avocado font-bold text-xs flex items-center justify-center gap-2 cursor-pointer">
+            <span>📷 Aggiungi foto o piccoli video (max 15s)</span>
+            <input type="file" id="ms-photo-input" accept="image/*,video/*" multiple onchange="handleMilestonePhotosSelected(event)" class="hidden" />
           </label>
 
-          <div id="ms-photo-compressing" class="hidden text-center text-xs text-amber-300 font-semibold">
-            ⏳ Ottimizzazione foto in corso...
+          <div id="ms-photo-compressing" class="hidden text-center text-xs text-amber-300 font-semibold py-1">
+            ⏳ Caricamento su Cloudinary in corso...
           </div>
 
           <div id="ms-photo-previews" class="grid grid-cols-3 gap-2"></div>
@@ -790,7 +805,7 @@
     </div>
   </div>
 
-  <!-- MODALE LIGHTBOX FOTO FULLSCREEN CON SCROLL LATERALE -->
+  <!-- MODALE LIGHTBOX FOTO & VIDEO FULLSCREEN CON SCROLL LATERALE -->
   <div id="modal-photo-viewer" class="hidden fixed inset-0 z-50 bg-black/95 flex flex-col justify-between p-4" onclick="closePhotoViewer(event)">
     <div class="flex items-center justify-between text-white gap-2">
       <div class="min-w-0 pr-2">
@@ -808,7 +823,7 @@
     </div>
 
     <div class="space-y-2.5 pb-2">
-      <div id="pv-dots" class="flex items-center justify-center gap-2"></div>
+      <div id="pv-dots" class="flex items-center justify-center gap-1.5 flex-wrap max-w-xs mx-auto"></div>
       <div id="pv-nav" class="flex items-center justify-center gap-4">
         <button type="button" onclick="stepPhotoViewer(-1)" class="btn-press px-4 py-2 rounded-xl bg-white/15 text-white text-xs font-bold">◀ Precedente</button>
         <span id="pv-counter" class="text-xs text-gray-300 font-bold">1 / 1</span>
@@ -897,7 +912,7 @@
       </button>
 
       <button type="button" onclick="exportJSON()" class="btn-press w-full py-3 rounded-2xl app-elevated font-bold text-sm">
-        📤 Condividi / Salva Backup JSON
+        📤 Condividi / Salva Backup JSON Completo
       </button>
 
       <label class="btn-press block w-full py-3 rounded-2xl app-elevated font-bold text-sm text-center cursor-pointer">
@@ -908,15 +923,24 @@
   </div>
 
   <!-- TOAST NOTIFICA -->
-  <div id="toast" class="hidden fixed top-16 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-2xl bg-avocado font-bold text-xs shadow-xl"></div>
+  <div id="toast" class="hidden fixed top-16 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-2xl bg-avocado font-bold text-xs shadow-xl text-center max-w-[90vw]"></div>
 
   <script>
     // ==========================================
-    // 1. CONFIGURAZIONE FIREBASE & DATI NASCITA FRANCY
+    // 1. CONFIGURAZIONE FIREBASE, CLOUDINARY & DATI NASCITA FRANCY
     // ==========================================
+    const SCHEMA_VERSION = 2;
     const BIRTH_DATE_STR = "2026-11-14";
     const BIRTH_WEIGHT_KG = 3.132;
-    const MAX_PHOTOS_PER_MILESTONE = 3;
+
+    const CLOUDINARY_CLOUD_NAME = "tviaxci8";
+    const CLOUDINARY_UPLOAD_PRESET = "diario_francy_unsigned";
+
+    const MAX_PHOTOS_PER_MILESTONE = 15;
+    const MAX_VIDEOS_PER_MILESTONE = 2;
+    const MAX_VIDEO_DURATION_SEC = 15;
+    const MAX_VIDEO_SIZE_BYTES = 15 * 1024 * 1024; // 15 MB
+    const MAX_ACTIVE_FEED_MS = 3 * 60 * 60 * 1000; // Soglia anti-dimenticanza: 3 ore
 
     const firebaseConfig = {
       apiKey: "AIzaSyA1eZxPz2acqbhuQmsJpEnt6aZJb9zRc-Y",
@@ -974,6 +998,7 @@
         dateStr: null,
         notes: "",
         photos: [],
+        media: [],
         updatedAt: 0
       }));
     }
@@ -1061,6 +1086,7 @@
     }
 
     let state = {
+      schemaVersion: SCHEMA_VERSION,
       theme: "dark",
       familyCode: (urlFamilyCode || "FRANCY-2026").toUpperCase(),
       publicUrl: "https://ziomonte80.github.io/diario-francy/",
@@ -1117,7 +1143,8 @@
             map.set(item.id, {
               ...(existing || {}),
               ...item,
-              photos: Array.isArray(item.photos) ? item.photos : []
+              photos: Array.isArray(item.photos) ? item.photos : [],
+              media: Array.isArray(item.media) ? item.media : []
             });
           }
         });
@@ -1158,6 +1185,7 @@
           state = {
             ...state,
             ...parsed,
+            schemaVersion: SCHEMA_VERSION,
             weights: parsed.weights || [],
             visits: parsed.visits || [],
             milestones: mergeMilestonesLists(parsed.milestones, [], delSet),
@@ -1181,7 +1209,7 @@
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
       } catch (e) {
-        console.warn("Storage locale pieno, alleggerisco cache foto locali:", e);
+        console.warn("Storage locale pieno, alleggerisco cache foto legacy locali:", e);
         try {
           const slimState = {
             ...state,
@@ -1301,7 +1329,7 @@
     }
 
     // ==========================================
-    // 4. SINCRONIZZAZIONE CLOUD FIRESTORE
+    // 4. SINCRONIZZAZIONE CLOUD FIRESTORE (ANTI-CACHE POPPATE)
     // ==========================================
     function setSyncBadge(status, text) {
       const badge = document.getElementById("sync-badge");
@@ -1329,6 +1357,113 @@
       return (state.milestones || []).filter(m => m.achieved || !m.isDefault);
     }
 
+    function reconcileIncomingCloudData(data, isFromServer) {
+      if (!data) return;
+
+      const deletedSet = new Set([...(state.deletedIds || []), ...(data.deletedIds || [])]);
+      state.deletedIds = Array.from(deletedSet).slice(-300);
+
+      const prevAchievedCount = state.milestones.filter(m => m.achieved).length;
+      const prevTotal = state.feedings.length + state.diapers.length + state.weights.length + state.visits.length + prevAchievedCount;
+
+      state.feedings = mergeById(state.feedings, data.feedings, deletedSet);
+      state.diapers = mergeById(state.diapers, data.diapers, deletedSet);
+      state.weights = mergeById(state.weights, data.weights, deletedSet);
+      state.visits = mergeById(state.visits, data.visits, deletedSet);
+      state.milestones = mergeMilestonesLists(state.milestones, data.milestones || [], deletedSet);
+      state.milestoneViews = mergeMilestoneViewsMaps(state.milestoneViews, data.milestoneViews || {});
+      if (data.publicUrl && !state.publicUrl) state.publicUrl = data.publicUrl;
+
+      let localTimerIsNewer = false;
+
+      if (state.timer.status !== "idle" && state.timer.sessionId) {
+        const alreadySavedInFeedings = state.feedings.some(f => f.id === state.timer.sessionId);
+        if (alreadySavedInFeedings) {
+          state.timer.sessionId = null;
+          state.timer.status = "idle";
+          state.timer.feedingStartTimestamp = null;
+          state.timer.startTimestamp = null;
+          state.timer.pausedAtTimestamp = null;
+          state.timer.accumulatedMs = 0;
+          state.timer.updatedAt = Math.max(Date.now(), Number((data.timer && data.timer.updatedAt) || 0) + 1);
+          localTimerIsNewer = true;
+        }
+      }
+
+      if (data.timer && typeof data.timer === "object") {
+        const remoteTimerUpdated = Number(data.timer.updatedAt || 0);
+        const localTimerUpdated = Number((state.timer && state.timer.updatedAt) || 0);
+        const remoteSessionAlreadySaved = data.timer.sessionId && state.feedings.some(f => f.id === data.timer.sessionId);
+
+        if (remoteSessionAlreadySaved && data.timer.status !== "idle") {
+          state.timer.sessionId = null;
+          state.timer.status = "idle";
+          state.timer.feedingStartTimestamp = null;
+          state.timer.startTimestamp = null;
+          state.timer.pausedAtTimestamp = null;
+          state.timer.accumulatedMs = 0;
+          state.timer.updatedAt = Math.max(Date.now(), remoteTimerUpdated + 1);
+          localTimerIsNewer = true;
+        } else if (remoteTimerUpdated >= localTimerUpdated) {
+          state.timer = {
+            ...state.timer,
+            ...data.timer
+          };
+          const mlInp = document.getElementById("input-milk-ml");
+          if (mlInp && state.timer.milkMl) {
+            mlInp.value = state.timer.milkMl;
+          }
+        } else if (isFromServer && data.timer.status === "idle" && state.timer.status !== "idle") {
+          const localAgeMs = Date.now() - localTimerUpdated;
+          if (localAgeMs > 120000) {
+            state.timer = {
+              ...state.timer,
+              ...data.timer
+            };
+          } else {
+            localTimerIsNewer = true;
+          }
+        } else if (localTimerUpdated > remoteTimerUpdated) {
+          localTimerIsNewer = true;
+        }
+      }
+
+      autoSelectNextBreastSide();
+      saveLocalState();
+      renderAll();
+      if (photoViewerState.milestoneId) {
+        updatePhotoViewerMeta();
+      }
+      setSyncBadge("ok", state.readOnlyScreen ? "● Live Nonni" : "● Sync Live");
+
+      const remoteAchievedCount = (data.milestones || []).filter(m => m.achieved).length;
+      const remoteTotal = (data.feedings || []).length + (data.diapers || []).length + (data.weights || []).length + (data.visits || []).length + remoteAchievedCount;
+      if (isFromServer && !state.readOnlyScreen && (prevTotal > remoteTotal || localTimerIsNewer)) {
+        pushToCloud();
+      }
+    }
+
+    async function syncFromServerNow(silent = true) {
+      if (!db) return false;
+      const code = (state.familyCode || "FRANCY-2026").trim().toUpperCase();
+      if (code.length < 6) return false;
+
+      if (!silent) setSyncBadge("syncing", "↻ Verifica server...");
+      try {
+        const docSnap = await db.collection("diario_francy").doc(code).get({ source: "server" });
+        if (docSnap.exists) {
+          reconcileIncomingCloudData(docSnap.data(), true);
+        } else {
+          setSyncBadge("ok", "● Pronto");
+        }
+        return true;
+      } catch (err) {
+        console.warn("Impossibile contattare il server al risveglio:", err);
+        setSyncBadge("offline", "● Offline");
+        return false;
+      }
+    }
+
     async function pushToCloud() {
       if (!db || state.readOnlyScreen) return false;
       const code = (state.familyCode || "FRANCY-2026").trim().toUpperCase();
@@ -1337,6 +1472,7 @@
       setSyncBadge("syncing", "↻ Sync...");
       try {
         await db.collection("diario_francy").doc(code).set({
+          schemaVersion: SCHEMA_VERSION,
           familyCode: code,
           publicUrl: state.publicUrl || "",
           feedings: state.feedings,
@@ -1346,7 +1482,7 @@
           milestones: getMilestonesPayloadForCloud(),
           milestoneViews: state.milestoneViews || {},
           timer: state.timer,
-          deletedIds: state.deletedIds.slice(-200),
+          deletedIds: state.deletedIds.slice(-300),
           updatedAt: Date.now()
         }, { merge: true });
         setSyncBadge("ok", "● Sync Live");
@@ -1398,53 +1534,8 @@
             }
             return;
           }
-          const data = doc.data();
-          const deletedSet = new Set([...(state.deletedIds || []), ...(data.deletedIds || [])]);
-          state.deletedIds = Array.from(deletedSet).slice(-200);
-
-          const prevAchievedCount = state.milestones.filter(m => m.achieved).length;
-          const prevTotal = state.feedings.length + state.diapers.length + state.weights.length + state.visits.length + prevAchievedCount;
-
-          state.feedings = mergeById(state.feedings, data.feedings, deletedSet);
-          state.diapers = mergeById(state.diapers, data.diapers, deletedSet);
-          state.weights = mergeById(state.weights, data.weights, deletedSet);
-          state.visits = mergeById(state.visits, data.visits, deletedSet);
-          state.milestones = mergeMilestonesLists(state.milestones, data.milestones || [], deletedSet);
-          state.milestoneViews = mergeMilestoneViewsMaps(state.milestoneViews, data.milestoneViews || {});
-          if (data.publicUrl && !state.publicUrl) state.publicUrl = data.publicUrl;
-
-          let localTimerIsNewer = false;
-          if (data.timer && typeof data.timer === "object") {
-            const remoteTimerUpdated = Number(data.timer.updatedAt || 0);
-            const localTimerUpdated = Number((state.timer && state.timer.updatedAt) || 0);
-
-            if (remoteTimerUpdated > localTimerUpdated) {
-              state.timer = {
-                ...state.timer,
-                ...data.timer
-              };
-              const mlInp = document.getElementById("input-milk-ml");
-              if (mlInp && state.timer.milkMl) {
-                mlInp.value = state.timer.milkMl;
-              }
-            } else if (localTimerUpdated > remoteTimerUpdated) {
-              localTimerIsNewer = true;
-            }
-          }
-
-          autoSelectNextBreastSide();
-          saveLocalState();
-          renderAll();
-          if (photoViewerState.milestoneId) {
-            updatePhotoViewerMeta();
-          }
-          setSyncBadge("ok", state.readOnlyScreen ? "● Live Nonni" : "● Sync Live");
-
-          const remoteAchievedCount = (data.milestones || []).filter(m => m.achieved).length;
-          const remoteTotal = (data.feedings || []).length + (data.diapers || []).length + (data.weights || []).length + (data.visits || []).length + remoteAchievedCount;
-          if (!state.readOnlyScreen && (prevTotal > remoteTotal || localTimerIsNewer)) {
-            pushToCloud();
-          }
+          const isFromServer = !doc.metadata.fromCache;
+          reconcileIncomingCloudData(doc.data(), isFromServer);
         },
         (err) => {
           console.warn("Listener offline:", err);
@@ -1453,24 +1544,81 @@
       );
     }
 
+    function registerAppResumeSyncListeners() {
+      document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState === "visible") {
+          syncFromServerNow(true);
+        }
+      });
+
+      window.addEventListener("focus", () => {
+        syncFromServerNow(true);
+      });
+
+      window.addEventListener("online", () => {
+        syncFromServerNow(false);
+      });
+
+      if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App) {
+        window.Capacitor.Plugins.App.addListener("appStateChange", ({ isActive }) => {
+          if (isActive) {
+            syncFromServerNow(true);
+          }
+        });
+      }
+    }
+
     async function forceCloudSync() {
+      await syncFromServerNow(false);
       const ok = await pushToCloud();
       showToast(ok ? "Sincronizzazione cloud completata!" : "Errore sync: verifica connessione");
     }
 
     // ==========================================
-    // 5. SEZIONE TRAGUARDI, VISUALIZZAZIONI & PROTEZIONE ELIMINAZIONE
+    // 5. SEZIONE TRAGUARDI (CLOUDINARY FOTO + VIDEO), VISUALIZZAZIONI & PROTEZIONE
     // ==========================================
-    let currentEditingPhotos = [];
+    let currentEditingMedia = [];
     let pendingDeleteMilestoneId = null;
     let photoViewerState = {
       milestoneId: null,
-      photos: [],
+      mediaItems: [],
       index: 0,
       title: "",
       subtitle: "",
       isProgrammaticJump: false
     };
+
+    function getMilestoneMediaList(ms) {
+      if (!ms) return [];
+      const legacyPhotos = Array.isArray(ms.photos)
+        ? ms.photos.map((b64, idx) => ({
+            id: `legacy_${idx}`,
+            type: "image",
+            url: b64,
+            rawUrl: b64,
+            posterUrl: null,
+            publicId: null,
+            duration: null,
+            legacy: true
+          }))
+        : [];
+
+      const cloudMedia = Array.isArray(ms.media)
+        ? ms.media.map((m, idx) => ({
+            id: m.id || `cloud_${idx}`,
+            type: m.type === "video" ? "video" : "image",
+            url: m.url,
+            rawUrl: m.rawUrl || m.url,
+            posterUrl: m.posterUrl || null,
+            publicId: m.publicId || null,
+            duration: m.duration || null,
+            legacy: false,
+            createdAt: m.createdAt || 0
+          }))
+        : [];
+
+      return [...legacyPhotos, ...cloudMedia];
+    }
 
     function getMilestoneViewStats(milestoneId) {
       const entry = (state.milestoneViews && state.milestoneViews[milestoneId]) || {};
@@ -1543,36 +1691,150 @@
       }
     }
 
-    function compressImageFile(file, maxDim = 640, quality = 0.62) {
+    function compressImageToBlob(file, maxDim = 1280, quality = 0.80) {
       return new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onerror = () => reject(new Error("Errore lettura file"));
-        reader.onload = (e) => {
-          const img = new Image();
-          img.onerror = () => reject(new Error("Immagine non valida"));
-          img.onload = () => {
-            let w = img.width;
-            let h = img.height;
-            if (w > maxDim || h > maxDim) {
-              if (w >= h) {
-                h = Math.round((h * maxDim) / w);
-                w = maxDim;
-              } else {
-                w = Math.round((w * maxDim) / h);
-                h = maxDim;
-              }
-            }
-            const canvas = document.createElement("canvas");
-            canvas.width = w;
-            canvas.height = h;
-            const ctx = canvas.getContext("2d");
-            ctx.drawImage(img, 0, 0, w, h);
-            resolve(canvas.toDataURL("image/jpeg", quality));
-          };
-          img.src = e.target.result;
+        const objectUrl = URL.createObjectURL(file);
+        const img = new Image();
+        img.onerror = () => {
+          URL.revokeObjectURL(objectUrl);
+          reject(new Error("Immagine non valida"));
         };
-        reader.readAsDataURL(file);
+        img.onload = () => {
+          URL.revokeObjectURL(objectUrl);
+          let w = img.width;
+          let h = img.height;
+          if (w > maxDim || h > maxDim) {
+            if (w >= h) {
+              h = Math.round((h * maxDim) / w);
+              w = maxDim;
+            } else {
+              w = Math.round((w * maxDim) / h);
+              h = maxDim;
+            }
+          }
+          const canvas = document.createElement("canvas");
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext("2d");
+          ctx.drawImage(img, 0, 0, w, h);
+          canvas.toBlob(
+            (blob) => {
+              if (blob) resolve(blob);
+              else reject(new Error("Errore compressione immagine"));
+            },
+            "image/jpeg",
+            quality
+          );
+        };
+        img.src = objectUrl;
       });
+    }
+
+    function getVideoDurationSec(file) {
+      return new Promise((resolve, reject) => {
+        const objectUrl = URL.createObjectURL(file);
+        const video = document.createElement("video");
+        video.preload = "metadata";
+        video.onloadedmetadata = () => {
+          URL.revokeObjectURL(objectUrl);
+          resolve(video.duration);
+        };
+        video.onerror = () => {
+          URL.revokeObjectURL(objectUrl);
+          reject(new Error("Impossibile leggere i metadati del video"));
+        };
+        video.src = objectUrl;
+      });
+    }
+
+    async function uploadMediaToCloudinary(file) {
+      const cloudName = (CLOUDINARY_CLOUD_NAME || "").trim();
+      if (!cloudName || cloudName === "INSERISCI_QUI_IL_TUO_CLOUD_NAME") {
+        throw new Error("Inserisci prima il tuo Cloud Name di Cloudinary nel codice di index.html!");
+      }
+
+      const isVideo = file.type.startsWith("video/");
+      const isImage = file.type.startsWith("image/");
+
+      if (!isVideo && !isImage) {
+        throw new Error("Formato non supportato: carica solo foto o video.");
+      }
+
+      const numPhotos = currentEditingMedia.filter(m => m.type === "image").length;
+      const numVideos = currentEditingMedia.filter(m => m.type === "video").length;
+
+      let filePayload = file;
+      let checkedDuration = null;
+
+      if (isImage) {
+        if (numPhotos >= MAX_PHOTOS_PER_MILESTONE) {
+          throw new Error(`Limite raggiunto: massimo ${MAX_PHOTOS_PER_MILESTONE} foto per traguardo.`);
+        }
+        try {
+          filePayload = await compressImageToBlob(file, 1280, 0.80);
+        } catch (_) {
+          filePayload = file;
+        }
+      } else {
+        if (numVideos >= MAX_VIDEOS_PER_MILESTONE) {
+          throw new Error(`Limite raggiunto: massimo ${MAX_VIDEOS_PER_MILESTONE} video per traguardo.`);
+        }
+        if (file.size > MAX_VIDEO_SIZE_BYTES) {
+          throw new Error("Il video supera i 15 MB. Taglialo o accorcialo a max 15 secondi.");
+        }
+        const duration = await getVideoDurationSec(file);
+        if (duration > MAX_VIDEO_DURATION_SEC + 0.6) {
+          throw new Error(`Il video dura ${Math.round(duration)}s (massimo ${MAX_VIDEO_DURATION_SEC} secondi).`);
+        }
+        checkedDuration = Math.max(1, Math.round(duration || 1));
+      }
+
+      const resourceType = isVideo ? "video" : "image";
+      const endpoint = `https://api.cloudinary.com/v1_1/${encodeURIComponent(cloudName)}/${resourceType}/upload`;
+      const familyFolder = `diario-francy/${(state.familyCode || "FRANCY-2026").toLowerCase()}`;
+
+      const formData = new FormData();
+      formData.append("file", filePayload, isImage ? `foto_${Date.now()}.jpg` : file.name);
+      formData.append("upload_preset", CLOUDINARY_UPLOAD_PRESET);
+      formData.append("folder", familyFolder);
+
+      const response = await fetch(endpoint, {
+        method: "POST",
+        body: formData
+      });
+
+      if (!response.ok) {
+        let errDetail = "Errore upload Cloudinary";
+        try {
+          const errJson = await response.json();
+          if (errJson && errJson.error && errJson.error.message) {
+            errDetail = errJson.error.message;
+          }
+        } catch (_) {}
+        throw new Error(errDetail);
+      }
+
+      const data = await response.json();
+
+      const optimizedUrl = isVideo
+        ? data.secure_url.replace("/upload/", "/upload/q_auto,vc_auto,w_720/")
+        : data.secure_url.replace("/upload/", "/upload/f_auto,q_auto,w_1280/");
+
+      const posterUrl = isVideo
+        ? data.secure_url.replace("/upload/", "/upload/so_0,f_auto,q_auto,w_640/").replace(/\.[^/.]+$/, ".jpg")
+        : null;
+
+      return {
+        id: "med_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+        type: resourceType,
+        url: optimizedUrl,
+        rawUrl: data.secure_url,
+        posterUrl,
+        publicId: data.public_id,
+        duration: isVideo ? Math.max(1, Math.round(data.duration || checkedDuration || 1)) : null,
+        legacy: false,
+        createdAt: Date.now()
+      };
     }
 
     function openMilestoneModal(milestoneId) {
@@ -1597,7 +1859,7 @@
         document.getElementById("ms-title").value = ms.title || "";
         dateInput.value = ms.dateStr || todayStr;
         document.getElementById("ms-notes").value = ms.notes || "";
-        currentEditingPhotos = [...(ms.photos || [])];
+        currentEditingMedia = getMilestoneMediaList(ms);
         if (dangerZone) dangerZone.classList.toggle("hidden", !ms.achieved);
       } else {
         document.getElementById("milestone-modal-title").textContent = "➕ Nuovo Traguardo";
@@ -1606,7 +1868,7 @@
         document.getElementById("ms-title").value = "";
         dateInput.value = todayStr;
         document.getElementById("ms-notes").value = "";
-        currentEditingPhotos = [];
+        currentEditingMedia = [];
         if (dangerZone) dangerZone.classList.add("hidden");
       }
 
@@ -1623,13 +1885,13 @@
       pendingDeleteMilestoneId = ms.id;
       const [y, m, d] = (ms.dateStr || "").split("-");
       const datePretty = d ? ` (${d}/${m}/${y})` : "";
-      const photoCount = (ms.photos || []).length;
+      const mediaCount = getMilestoneMediaList(ms).length;
 
       document.getElementById("confirm-del-ms-title").textContent = `${ms.icon || "🏆"} ${ms.title}${datePretty}`;
       document.getElementById("confirm-del-ms-detail").textContent =
-        photoCount > 0
-          ? `Verranno rimossi la data, le note e le ${photoCount} ${photoCount === 1 ? "foto ricordo allegata" : "foto ricordo allegate"}. L'operazione non può essere annullata.`
-          : `Verranno rimossi la data e le eventuali note salvate per questo ricordo. L'operazione non può essere annullata.`;
+        mediaCount > 0
+          ? `Verranno rimossi la data, le note e i ${mediaCount} ${mediaCount === 1 ? "ricordo multimediale allegato" : "ricordi multimediali allegati"} dal diario.`
+          : `Verranno rimossi la data e le eventuali note salvate per questo ricordo.`;
 
       openModal("modal-confirm-delete-milestone");
     }
@@ -1647,55 +1909,73 @@
       const files = Array.from(event.target.files || []);
       if (!files.length) return;
 
-      const slotsLeft = MAX_PHOTOS_PER_MILESTONE - currentEditingPhotos.length;
-      if (slotsLeft <= 0) {
-        showToast(`Massimo ${MAX_PHOTOS_PER_MILESTONE} foto per traguardo`);
-        event.target.value = "";
-        return;
-      }
-
-      const toProcess = files.slice(0, slotsLeft);
       const loadingEl = document.getElementById("ms-photo-compressing");
+      const saveBtn = document.getElementById("btn-save-milestone");
       loadingEl.classList.remove("hidden");
+      saveBtn.disabled = true;
+
+      let uploadedOk = 0;
 
       try {
-        for (const file of toProcess) {
-          const compressed = await compressImageFile(file, 640, 0.62);
-          currentEditingPhotos.push(compressed);
+        for (let i = 0; i < files.length; i++) {
+          loadingEl.textContent = `⏳ Caricamento ${i + 1} di ${files.length} su Cloudinary...`;
+          try {
+            const mediaObj = await uploadMediaToCloudinary(files[i]);
+            currentEditingMedia.push(mediaObj);
+            uploadedOk++;
+            renderEditingPhotoPreviews();
+          } catch (singleErr) {
+            showToast(singleErr.message || "Errore caricamento file");
+          }
         }
-        if (files.length > slotsLeft) {
-          showToast(`Aggiunte fino al limite di ${MAX_PHOTOS_PER_MILESTONE} foto`);
+        if (uploadedOk > 0) {
+          showToast(uploadedOk === 1 ? "Ricordo caricato su Cloudinary!" : `${uploadedOk} ricordi caricati su Cloudinary!`);
         }
-      } catch (err) {
-        console.error(err);
-        showToast("Impossibile elaborare una delle foto");
       } finally {
         loadingEl.classList.add("hidden");
+        loadingEl.textContent = "⏳ Caricamento su Cloudinary in corso...";
+        saveBtn.disabled = false;
         event.target.value = "";
         renderEditingPhotoPreviews();
       }
     }
 
     function removeEditingPhoto(idx) {
-      currentEditingPhotos.splice(idx, 1);
+      currentEditingMedia.splice(idx, 1);
       renderEditingPhotoPreviews();
     }
 
     function renderEditingPhotoPreviews() {
       const container = document.getElementById("ms-photo-previews");
       const countEl = document.getElementById("ms-photo-count");
-      if (countEl) countEl.textContent = `${currentEditingPhotos.length}/${MAX_PHOTOS_PER_MILESTONE}`;
+
+      const numPhotos = currentEditingMedia.filter(m => m.type === "image").length;
+      const numVideos = currentEditingMedia.filter(m => m.type === "video").length;
+
+      if (countEl) {
+        countEl.textContent = `${numPhotos}/${MAX_PHOTOS_PER_MILESTONE} foto • ${numVideos}/${MAX_VIDEOS_PER_MILESTONE} video`;
+      }
 
       if (!container) return;
-      container.innerHTML = currentEditingPhotos.map((src, idx) => `
-        <div class="relative aspect-square rounded-xl overflow-hidden app-card border">
-          <img src="${src}" alt="Anteprima ${idx + 1}" class="w-full h-full object-cover" />
-          <button type="button" onclick="removeEditingPhoto(${idx})"
-            class="absolute top-1 right-1 w-6 h-6 rounded-full bg-black/75 text-white text-xs font-bold flex items-center justify-center">
-            ✕
-          </button>
-        </div>
-      `).join("");
+      container.innerHTML = currentEditingMedia.map((item, idx) => {
+        const isVideo = item.type === "video";
+        const thumbSrc = isVideo ? (item.posterUrl || item.url) : item.url;
+        return `
+          <div class="relative aspect-square rounded-xl overflow-hidden app-card border">
+            ${isVideo && !item.posterUrl
+              ? `<video src="${item.url}" class="w-full h-full object-cover" muted playsinline preload="metadata"></video>`
+              : `<img src="${thumbSrc}" alt="Anteprima ${idx + 1}" class="w-full h-full object-cover" />`}
+            ${isVideo ? `
+              <span class="absolute bottom-1 left-1 px-1.5 py-0.5 rounded-md bg-black/75 text-white text-[10px] font-bold">
+                🎬 ${item.duration || 15}s
+              </span>` : ""}
+            <button type="button" onclick="removeEditingPhoto(${idx})"
+              class="absolute top-1 right-1 w-6 h-6 rounded-full bg-black/75 text-white text-xs font-bold flex items-center justify-center">
+              ✕
+            </button>
+          </div>
+        `;
+      }).join("");
     }
 
     document.getElementById("form-milestone").addEventListener("submit", async function (e) {
@@ -1714,17 +1994,24 @@
       const [y, m, d] = dateStr.split("-").map(Number);
       const ts = new Date(y, m - 1, d, 12, 0, 0).getTime();
 
+      const legacyPhotosKept = currentEditingMedia.filter(item => item.legacy).map(item => item.url);
+      const cloudMediaKept = currentEditingMedia
+        .filter(item => !item.legacy)
+        .map(({ legacy, ...cleanObj }) => cleanObj);
+
       let savedMilestone = null;
       if (editId) {
         const existing = state.milestones.find(ms => ms.id === editId);
         if (existing) {
+          existing.schemaVersion = SCHEMA_VERSION;
           existing.icon = icon;
           existing.title = title;
           existing.achieved = true;
           existing.dateStr = dateStr;
           existing.timestamp = ts;
           existing.notes = notes;
-          existing.photos = [...currentEditingPhotos];
+          existing.photos = legacyPhotosKept;
+          existing.media = cloudMediaKept;
           existing.updatedAt = Date.now();
           savedMilestone = existing;
         }
@@ -1733,6 +2020,7 @@
       if (!savedMilestone) {
         savedMilestone = {
           id: "ms_custom_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+          schemaVersion: SCHEMA_VERSION,
           order: 999,
           icon,
           title,
@@ -1742,7 +2030,8 @@
           dateStr,
           timestamp: ts,
           notes,
-          photos: [...currentEditingPhotos],
+          photos: legacyPhotosKept,
+          media: cloudMediaKept,
           updatedAt: Date.now()
         };
         state.milestones.push(savedMilestone);
@@ -1778,6 +2067,7 @@
         ms.dateStr = null;
         ms.notes = "";
         ms.photos = [];
+        ms.media = [];
         ms.updatedAt = Date.now();
         saveLocalState();
         renderMilestonesSection();
@@ -1793,16 +2083,26 @@
       }
     }
 
-    function openMilestonePhotoViewer(milestoneId, photoIndex) {
+    function pauseAllCarouselVideos() {
+      const carousel = document.getElementById("pv-carousel");
+      if (!carousel) return;
+      carousel.querySelectorAll("video").forEach(v => {
+        try { v.pause(); } catch (_) {}
+      });
+    }
+
+    function openMilestonePhotoViewer(milestoneId, mediaIndex) {
       const ms = state.milestones.find(m => m.id === milestoneId);
-      if (!ms || !ms.photos || !ms.photos.length) return;
+      const mediaItems = getMilestoneMediaList(ms);
+      if (!ms || !mediaItems.length) return;
+
       const [y, m, d] = (ms.dateStr || "").split("-");
       const datePretty = d ? `${d}/${m}/${y} (${formatAgeAtDate(ms.dateStr)})` : "";
-      const startIndex = Math.max(0, Math.min(photoIndex || 0, ms.photos.length - 1));
+      const startIndex = Math.max(0, Math.min(mediaIndex || 0, mediaItems.length - 1));
 
       photoViewerState = {
         milestoneId: ms.id,
-        photos: ms.photos,
+        mediaItems,
         index: startIndex,
         title: `${ms.icon || "🏆"} ${ms.title}`,
         subtitle: datePretty,
@@ -1813,11 +2113,22 @@
       document.getElementById("pv-subtitle").textContent = photoViewerState.subtitle;
 
       const carousel = document.getElementById("pv-carousel");
-      carousel.innerHTML = ms.photos.map((src, idx) => `
-        <div class="w-full h-full shrink-0 snap-center flex items-center justify-center px-1">
-          <img src="${src}" alt="Foto ${idx + 1}" class="max-h-[72vh] max-w-full rounded-2xl object-contain shadow-2xl pointer-events-none select-none" />
-        </div>
-      `).join("");
+      carousel.innerHTML = mediaItems.map((item, idx) => {
+        if (item.type === "video") {
+          return `
+            <div class="w-full h-full shrink-0 snap-center flex items-center justify-center px-1">
+              <video src="${item.url}" ${item.posterUrl ? `poster="${item.posterUrl}"` : ""}
+                controls playsinline preload="metadata"
+                class="max-h-[72vh] max-w-full rounded-2xl shadow-2xl bg-black"></video>
+            </div>
+          `;
+        }
+        return `
+          <div class="w-full h-full shrink-0 snap-center flex items-center justify-center px-1">
+            <img src="${item.url}" alt="Foto ${idx + 1}" class="max-h-[72vh] max-w-full rounded-2xl object-contain shadow-2xl pointer-events-none select-none" />
+          </div>
+        `;
+      }).join("");
 
       openModal("modal-photo-viewer");
 
@@ -1839,7 +2150,8 @@
       const carousel = document.getElementById("pv-carousel");
       if (!carousel || !carousel.clientWidth) return;
       const newIndex = Math.round(carousel.scrollLeft / carousel.clientWidth);
-      if (newIndex >= 0 && newIndex < photoViewerState.photos.length && newIndex !== photoViewerState.index) {
+      if (newIndex >= 0 && newIndex < photoViewerState.mediaItems.length && newIndex !== photoViewerState.index) {
+        pauseAllCarouselVideos();
         photoViewerState.index = newIndex;
         updatePhotoViewerMeta();
         recordMilestoneAndPhotoView(photoViewerState.milestoneId, newIndex, false);
@@ -1848,8 +2160,9 @@
 
     function scrollToPhotoIndex(targetIdx) {
       const carousel = document.getElementById("pv-carousel");
-      const len = photoViewerState.photos.length;
+      const len = photoViewerState.mediaItems.length;
       if (!carousel || len === 0) return;
+      pauseAllCarouselVideos();
       const clamped = ((targetIdx % len) + len) % len;
       carousel.scrollTo({
         left: clamped * carousel.clientWidth,
@@ -1862,8 +2175,8 @@
     }
 
     function updatePhotoViewerMeta() {
-      const { milestoneId, photos, index } = photoViewerState;
-      const len = photos.length;
+      const { milestoneId, mediaItems, index } = photoViewerState;
+      const len = mediaItems.length;
       const photoViews = getSinglePhotoViews(milestoneId, index);
 
       const photoViewsEl = document.getElementById("pv-photo-views");
@@ -1875,16 +2188,17 @@
       const dotsEl = document.getElementById("pv-dots");
       if (dotsEl) {
         dotsEl.classList.toggle("hidden", len <= 1);
-        dotsEl.innerHTML = photos.map((_, idx) => `
+        dotsEl.innerHTML = mediaItems.map((m, idx) => `
           <button type="button" onclick="scrollToPhotoIndex(${idx})"
             class="h-2 rounded-full transition-all ${idx === index ? "w-5 bg-avocado" : "w-2 bg-white/35"}"
-            aria-label="Foto ${idx + 1}"></button>
+            aria-label="${m.type === "video" ? "Video" : "Foto"} ${idx + 1}"></button>
         `).join("");
       }
     }
 
     function closePhotoViewer(event) {
       if (event && event.target && event.target.id === "modal-photo-viewer") {
+        pauseAllCarouselVideos();
         photoViewerState.milestoneId = null;
         closeModal("modal-photo-viewer");
       }
@@ -1894,23 +2208,44 @@
       const [y, m, d] = (ms.dateStr || "").split("-");
       const datePretty = d ? `${d}/${m}/${y}` : "";
       const ageAtBadge = ms.dateStr ? formatAgeAtDate(ms.dateStr) : "";
-      const photos = ms.photos || [];
+      const mediaItems = getMilestoneMediaList(ms);
       const msViews = getMilestoneViewStats(ms.id).views;
 
-      const photosHtml = photos.length > 0 ? `
-        <div class="grid ${photos.length === 1 ? "grid-cols-1" : photos.length === 2 ? "grid-cols-2" : "grid-cols-3"} gap-2 pt-1.5">
-          ${photos.map((src, idx) => {
+      const maxPreviewTiles = 6;
+      const visibleMedia = mediaItems.slice(0, maxPreviewTiles);
+      const extraCount = Math.max(0, mediaItems.length - maxPreviewTiles);
+
+      const mediaHtml = visibleMedia.length > 0 ? `
+        <div class="grid ${visibleMedia.length === 1 ? "grid-cols-1" : visibleMedia.length === 2 ? "grid-cols-2" : "grid-cols-3"} gap-2 pt-1.5">
+          ${visibleMedia.map((item, idx) => {
             const pViews = getSinglePhotoViews(ms.id, idx);
+            const isVideo = item.type === "video";
+            const thumbSrc = isVideo ? (item.posterUrl || item.url) : item.url;
+            const isLastWithMore = idx === maxPreviewTiles - 1 && extraCount > 0;
+
             return `
               <button type="button" onclick="openMilestonePhotoViewer('${ms.id}', ${idx})"
-                class="btn-press relative ${photos.length === 1 ? "h-48" : "aspect-square"} rounded-2xl overflow-hidden border border-white/10 block w-full">
-                <img src="${src}" alt="Foto ${escapeHtml(ms.title)}" class="w-full h-full object-cover" loading="lazy" />
+                class="btn-press relative ${visibleMedia.length === 1 ? "h-52" : "aspect-square"} rounded-2xl overflow-hidden border border-white/10 block w-full bg-black/40">
+                ${isVideo && !item.posterUrl
+                  ? `<video src="${item.url}" class="w-full h-full object-cover" muted playsinline preload="metadata"></video>`
+                  : `<img src="${thumbSrc}" alt="${isVideo ? "Video" : "Foto"} ${escapeHtml(ms.title)}" class="w-full h-full object-cover" loading="lazy" />`}
+                ${isVideo ? `
+                  <div class="absolute inset-0 flex items-center justify-center bg-black/25">
+                    <span class="w-10 h-10 rounded-full bg-black/75 text-white flex items-center justify-center text-base shadow-lg">▶</span>
+                  </div>
+                  <span class="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded-md bg-black/75 text-avocado text-[10px] font-extrabold">
+                    🎬 ${item.duration || 15}s
+                  </span>` : ""}
                 <span class="absolute bottom-1.5 left-1.5 px-1.5 py-0.5 rounded-md bg-black/70 text-white text-[10px] font-bold">
                   👁️ ${pViews}
                 </span>
                 <span class="absolute bottom-1.5 right-1.5 px-1.5 py-0.5 rounded-md bg-black/70 text-white text-[10px] font-bold">
-                  🔍
+                  ${isVideo ? "🎬" : "🔍"}
                 </span>
+                ${isLastWithMore ? `
+                  <div class="absolute inset-0 bg-black/70 flex items-center justify-center">
+                    <span class="text-white font-extrabold text-lg">+${extraCount}</span>
+                  </div>` : ""}
               </button>`;
           }).join("")}
         </div>` : "";
@@ -1941,7 +2276,7 @@
           </div>
 
           ${ms.notes ? `<p class="text-xs text-muted italic">📝 ${escapeHtml(ms.notes)}</p>` : ""}
-          ${photosHtml}
+          ${mediaHtml}
         </div>`;
     }
 
@@ -1985,7 +2320,7 @@
       const roListEl = document.getElementById("readonly-milestones-list");
       if (roListEl) {
         roListEl.innerHTML = achieved.length === 0
-          ? `<p class="text-xs text-muted py-2">I primi traguardi e le foto di Francy compariranno qui non appena mamma e papà li registreranno!</p>`
+          ? `<p class="text-xs text-muted py-2">I primi traguardi, foto e video di Francy compariranno qui non appena mamma e papà li registreranno!</p>`
           : achieved.map(ms => buildAchievedMilestoneCard(ms, true)).join("");
       }
 
@@ -2123,6 +2458,7 @@
 
       const entry = {
         id: "weight_" + dateStr + "_" + Date.now(),
+        schemaVersion: SCHEMA_VERSION,
         dateStr,
         timestamp: ts,
         updatedAt: Date.now(),
@@ -2219,7 +2555,6 @@
       const lastPt = enrichedSeries[enrichedSeries.length - 1];
       const prevPt = enrichedSeries[enrichedSeries.length - 2];
 
-      // 1. Ultima variazione (vs pesata precedente)
       const diffPrevGrams = Math.round((lastPt.weightKg - prevPt.weightKg) * 1000);
       const diffPrevPct = prevPt.weightKg > 0 ? ((lastPt.weightKg - prevPt.weightKg) / prevPt.weightKg) * 100 : 0;
       const daysBetweenPrev = Math.max(1, diffCalendarDays(prevPt.dateStr, lastPt.dateStr));
@@ -2260,7 +2595,6 @@
         lastDeltaPctPill.textContent = formatPctDelta(diffPrevPct);
       }
 
-      // 2. Media ultimi 7 giorni
       const pastPoints = enrichedSeries.slice(0, -1);
       const windowCandidates = pastPoints.filter(p => {
         const d = diffCalendarDays(p.dateStr, lastPt.dateStr);
@@ -2291,7 +2625,6 @@
         d7SubEl.textContent = `${formatSignedGrams(grams7)} (${formatPctDelta(pct7)}) su ${span7Days} gg`;
       }
 
-      // 3. Media dalla nascita (14/11 • 3,132 kg)
       const spanBirthDays = Math.max(1, diffCalendarDays(BIRTH_DATE_STR, lastPt.dateStr));
       const gramsBirth = Math.round((lastPt.weightKg - BIRTH_WEIGHT_KG) * 1000);
       const dailyBirth = gramsBirth / spanBirthDays;
@@ -2305,7 +2638,6 @@
         birthSubEl.textContent = `${formatSignedGrams(gramsBirth)} (${formatPctDelta(pctBirth)}) in ${spanBirthDays} gg`;
       }
 
-      // 4. Media dal peso minimo (post-calo fisiologico) oppure media tra pesate
       let minPt = enrichedSeries[0];
       for (const p of enrichedSeries) {
         if (p.weightKg < minPt.weightKg) minPt = p;
@@ -2344,7 +2676,6 @@
         }
       }
 
-      // 5. Ritmo settimanale proiettato sulla media degli ultimi 7 gg
       const weeklyGrams = Math.round(daily7 * 7);
       if (weeklyPaceEl) {
         weeklyPaceEl.textContent = `${weeklyGrams > 0 ? "+" : ""}${weeklyGrams} g/sett.`;
@@ -2773,6 +3104,10 @@
     // ==========================================
     let milkSyncDebounceTimer = null;
 
+    function nextMonotonicTimestamp() {
+      return Math.max(Date.now(), Number((state.timer && state.timer.updatedAt) || 0) + 1);
+    }
+
     function assignAlternatingSidesIfMissing(feedingsList) {
       const sorted = [...feedingsList].sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
       let nextSide = "Dx";
@@ -2804,7 +3139,7 @@
     function selectFeedType(type) {
       state.timer.feedType = type;
       if (state.timer.status !== "idle") {
-        state.timer.updatedAt = Date.now();
+        state.timer.updatedAt = nextMonotonicTimestamp();
         pushToCloud();
       }
       saveLocalState();
@@ -2815,7 +3150,7 @@
     function selectBreastSide(side) {
       state.timer.breastSide = side;
       if (state.timer.status !== "idle") {
-        state.timer.updatedAt = Date.now();
+        state.timer.updatedAt = nextMonotonicTimestamp();
         pushToCloud();
       }
       saveLocalState();
@@ -2828,7 +3163,7 @@
       const inp = document.getElementById("input-milk-ml");
       if (inp) inp.value = ml;
       if (state.timer.status !== "idle") {
-        state.timer.updatedAt = Date.now();
+        state.timer.updatedAt = nextMonotonicTimestamp();
         pushToCloud();
       }
       saveLocalState();
@@ -2846,7 +3181,7 @@
         if (state.timer.status !== "idle") {
           clearTimeout(milkSyncDebounceTimer);
           milkSyncDebounceTimer = setTimeout(() => {
-            state.timer.updatedAt = Date.now();
+            state.timer.updatedAt = nextMonotonicTimestamp();
             pushToCloud();
           }, 450);
         }
@@ -2886,7 +3221,7 @@
       state.timer.pausedAtTimestamp = null;
       state.timer.accumulatedMs = 0;
       state.timer.milkMl = currentMl;
-      state.timer.updatedAt = now;
+      state.timer.updatedAt = nextMonotonicTimestamp();
 
       saveLocalState();
       updateTimerUI();
@@ -2902,7 +3237,7 @@
       state.timer.startTimestamp = null;
       state.timer.pausedAtTimestamp = now;
       state.timer.status = "paused";
-      state.timer.updatedAt = now;
+      state.timer.updatedAt = nextMonotonicTimestamp();
 
       saveLocalState();
       updateTimerUI();
@@ -2919,7 +3254,7 @@
       state.timer.startTimestamp = now;
       state.timer.pausedAtTimestamp = null;
       state.timer.status = "running";
-      state.timer.updatedAt = now;
+      state.timer.updatedAt = nextMonotonicTimestamp();
 
       saveLocalState();
       updateTimerUI();
@@ -2942,7 +3277,7 @@
       state.timer.startTimestamp = null;
       state.timer.pausedAtTimestamp = null;
       state.timer.accumulatedMs = 0;
-      state.timer.updatedAt = Date.now();
+      state.timer.updatedAt = nextMonotonicTimestamp();
 
       saveLocalState();
       updateTimerUI();
@@ -2950,6 +3285,43 @@
       if (!skipCloudPush) {
         pushToCloud();
       }
+    }
+
+    function dismissStaleFeedTimer() {
+      resetFeedTimer(false);
+      showToast("Vecchia poppata annullata e azzerata su entrambi i telefoni");
+    }
+
+    function saveStaleFeedWithDefaultDuration() {
+      if (state.timer.status === "idle") return;
+      const startTs = state.timer.feedingStartTimestamp || state.timer.startTimestamp || Date.now();
+      const mlInput = document.getElementById("input-milk-ml");
+      const mlVal = mlInput ? (parseInt(mlInput.value, 10) || state.timer.milkMl || 60) : (state.timer.milkMl || 60);
+      const feedId = state.timer.sessionId || ("feed_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6));
+
+      const entry = {
+        id: feedId,
+        schemaVersion: SCHEMA_VERSION,
+        timestamp: startTs,
+        updatedAt: Date.now(),
+        feedType: state.timer.feedType,
+        breastSide: state.timer.feedType === "Seno" ? state.timer.breastSide : null,
+        milkMl: state.timer.feedType !== "Seno" ? mlVal : null,
+        durationMin: 15
+      };
+
+      if (!state.feedings.some(f => f.id === entry.id)) {
+        state.feedings.unshift(entry);
+        state.feedings.sort((a, b) => b.timestamp - a.timestamp);
+      }
+
+      historyNav.selectedDate = getLocalDateStr(new Date(startTs));
+      resetFeedTimer(true);
+      autoSelectNextBreastSide();
+      saveLocalState();
+      renderAll();
+      pushToCloud();
+      showToast(`Poppata salvata (15 min) e timer azzerato!`);
     }
 
     function finishAndSaveTimer() {
@@ -2963,6 +3335,7 @@
 
       const entry = {
         id: feedId,
+        schemaVersion: SCHEMA_VERSION,
         timestamp: startTs,
         updatedAt: Date.now(),
         feedType: state.timer.feedType,
@@ -3018,6 +3391,7 @@
       const startTs = parseTimeTodayToTimestamp(timeVal);
       const entry = {
         id: "feed_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+        schemaVersion: SCHEMA_VERSION,
         timestamp: startTs,
         updatedAt: Date.now(),
         feedType: state.timer.feedType,
@@ -3066,6 +3440,7 @@
 
       const entry = {
         id: "diaper_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+        schemaVersion: SCHEMA_VERSION,
         timestamp: ts,
         updatedAt: Date.now(),
         type
@@ -3160,6 +3535,7 @@
       const ts = new Date(`${dateStr}T${timeStr}:00`).getTime();
       const visit = {
         id: "visit_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+        schemaVersion: SCHEMA_VERSION,
         title,
         dateStr,
         timeStr,
@@ -3404,7 +3780,12 @@
     }
 
     async function exportJSON() {
-      const jsonStr = JSON.stringify(state, null, 2);
+      const backupPayload = {
+        ...state,
+        schemaVersion: SCHEMA_VERSION,
+        exportedAt: new Date().toISOString()
+      };
+      const jsonStr = JSON.stringify(backupPayload, null, 2);
       const fileName = `diario-francy-backup-${getLocalDateStr(new Date())}.json`;
 
       try {
@@ -3497,11 +3878,12 @@
         ...state.milestones.filter(m => m.achieved && m.dateStr).map(ms => {
           const [y, m, d] = ms.dateStr.split("-");
           const viewsCount = getMilestoneViewStats(ms.id).views;
+          const mediaCount = getMilestoneMediaList(ms).length;
           return {
             Data: `${d}/${m}/${y}`,
             Ora_Inizio: "",
             Categoria: "Traguardo",
-            Dettaglio: `${ms.title} (${formatAgeAtDate(ms.dateStr)}) • ${viewsCount} visualizzazioni${ms.notes ? " - " + ms.notes : ""}`,
+            Dettaglio: `${ms.title} (${formatAgeAtDate(ms.dateStr)}) • ${mediaCount} media • ${viewsCount} visualizzazioni${ms.notes ? " - " + ms.notes : ""}`,
             Durata_Min: ""
           };
         }),
@@ -3639,19 +4021,31 @@
         btnSx.className = "btn-press py-3 px-3 rounded-2xl border font-bold text-sm flex items-center justify-center gap-2 app-elevated";
       }
 
-      document.getElementById("timer-display").textContent = formatMMSS(getCurrentTimerElapsedMs());
+      const elapsedMs = getCurrentTimerElapsedMs();
+      document.getElementById("timer-display").textContent = formatMMSS(elapsedMs);
       const pauseInd = document.getElementById("timer-pause-indicator");
       const statusTxt = document.getElementById("timer-status-text");
       const liveSyncPill = document.getElementById("timer-live-sync-pill");
+      const staleBox = document.getElementById("stale-timer-warning-box");
+      const staleStartLbl = document.getElementById("stale-timer-start-label");
 
       const isActive = state.timer.status === "running" || state.timer.status === "paused";
       if (liveSyncPill) liveSyncPill.classList.toggle("hidden", !isActive);
 
+      const activeStartTs = state.timer.feedingStartTimestamp || state.timer.startTimestamp;
+      const totalAgeFromStart = activeStartTs ? Math.max(0, Date.now() - activeStartTs) : elapsedMs;
+      const isStale = isActive && (elapsedMs > MAX_ACTIVE_FEED_MS || totalAgeFromStart > MAX_ACTIVE_FEED_MS);
+
+      if (staleBox) {
+        staleBox.classList.toggle("hidden", !isStale);
+        if (isStale && staleStartLbl && activeStartTs) {
+          staleStartLbl.textContent = `${formatShortDate(activeStartTs)} ${formatHHMM(activeStartTs)}`;
+        }
+      }
+
       document.getElementById("timer-controls-idle").classList.toggle("hidden", state.timer.status !== "idle");
       document.getElementById("timer-controls-running").classList.toggle("hidden", state.timer.status !== "running");
       document.getElementById("timer-controls-paused").classList.toggle("hidden", state.timer.status !== "paused");
-
-      const activeStartTs = state.timer.feedingStartTimestamp || state.timer.startTimestamp;
 
       if (state.timer.status === "running") {
         const startedStr = activeStartTs ? `Iniziata alle ${formatHHMM(activeStartTs)} • ` : "";
@@ -3973,7 +4367,10 @@
 
     function openModal(id) { document.getElementById(id).classList.remove("hidden"); }
     function closeModal(id) {
-      if (id === "modal-photo-viewer") photoViewerState.milestoneId = null;
+      if (id === "modal-photo-viewer") {
+        pauseAllCarouselVideos();
+        photoViewerState.milestoneId = null;
+      }
       document.getElementById(id).classList.add("hidden");
     }
 
@@ -3982,7 +4379,7 @@
       t.textContent = msg;
       t.classList.remove("hidden");
       clearTimeout(window._toastTimer);
-      window._toastTimer = setTimeout(() => t.classList.add("hidden"), 2600);
+      window._toastTimer = setTimeout(() => t.classList.add("hidden"), 3000);
     }
 
     // ==========================================
@@ -4000,6 +4397,8 @@
       initWeightFormDefaults();
       renderAll();
       startCloudListener();
+      registerAppResumeSyncListeners();
+      syncFromServerNow(true);
 
       setInterval(() => {
         if (state.timer.status !== "idle") updateTimerUI();
