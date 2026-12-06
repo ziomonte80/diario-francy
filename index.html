@@ -1139,14 +1139,22 @@
           const itemUpdated = Number(item.updatedAt || 0);
           const existingUpdated = Number((existing && existing.updatedAt) || 0);
 
-          if (!existing || itemUpdated > existingUpdated || (item.achieved && !existing.achieved && existingUpdated === 0)) {
-            map.set(item.id, {
-              ...(existing || {}),
-              ...item,
-              photos: Array.isArray(item.photos) ? item.photos : [],
-              media: Array.isArray(item.media) ? item.media : []
-            });
-          }
+          const wins = !existing || itemUpdated > existingUpdated || (item.achieved && !existing.achieved && existingUpdated === 0);
+          const base = wins ? { ...(existing || {}), ...item } : existing;
+          // Foto e video: unisco SEMPRE le due versioni (per id), così un dispositivo non può cancellarle per sbaglio.
+          // Si toglie una foto solo se il suo id è tra quelli eliminati (deletedIds).
+          const mediaMap = new Map();
+          [...((existing && existing.media) || []), ...(item.media || [])].forEach(md => {
+            if (!md || !md.id || del.has(md.id)) return;
+            if (!mediaMap.has(md.id) || wins) mediaMap.set(md.id, md);
+          });
+          const photosSet = Array.from(new Set([...((existing && existing.photos) || []), ...(item.photos || [])]
+            .filter(ph => typeof ph === "string" && ph)));
+          map.set(item.id, {
+            ...base,
+            photos: photosSet,
+            media: Array.from(mediaMap.values()).sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0))
+          });
         });
       };
 
@@ -1374,7 +1382,14 @@
         const remote = new Map((remoteArr || []).map(x => [x && x.id, Number((x && x.updatedAt) || 0)]));
         return (localArr || []).some(x => x && x.id && (!remote.has(x.id) || Number(x.updatedAt || 0) > remote.get(x.id)));
       };
-      return check(state.feedings, data.feedings) || check(state.diapers, data.diapers) ||
+      // Foto/video presenti qui ma non nel cloud (es. sovrascritte da un telefono non aggiornato): vanno rimandate
+      const remoteMs = new Map((data.milestones || []).map(m => [m && m.id, m]));
+      const mediaMissingInCloud = getMilestonesPayloadForCloud().some(m => {
+        const r = remoteMs.get(m.id);
+        const remoteIds = new Set(((r && r.media) || []).map(md => md && md.id));
+        return (m.media || []).some(md => md && md.id && !remoteIds.has(md.id));
+      });
+      return mediaMissingInCloud || check(state.feedings, data.feedings) || check(state.diapers, data.diapers) ||
         check(state.weights, data.weights) || check(state.visits, data.visits) ||
         check(getMilestonesPayloadForCloud(), data.milestones);
     }
@@ -1787,8 +1802,9 @@
         throw new Error("Inserisci prima il tuo Cloud Name di Cloudinary nel codice di index.html!");
       }
 
-      const isVideo = file.type.startsWith("video/");
-      const isImage = file.type.startsWith("image/");
+      const fileName = (file.name || "").toLowerCase();
+      const isVideo = file.type.startsWith("video/") || (!file.type && /\.(mp4|mov|3gp|webm|m4v)$/.test(fileName));
+      const isImage = file.type.startsWith("image/") || (!file.type && /\.(jpe?g|png|heic|heif|webp|gif)$/.test(fileName));
 
       if (!isVideo && !isImage) {
         throw new Error("Formato non supportato: carica solo foto o video.");
@@ -1869,6 +1885,50 @@
         legacy: false,
         createdAt: Date.now()
       };
+    }
+
+    // Sposta su Cloudinary le vecchie foto salvate solo nel telefono (base64), così arrivano a tutti
+    let legacyMigrationRunning = false;
+    async function migrateLegacyPhotosToCloudinary() {
+      if (legacyMigrationRunning || state.readOnlyScreen || !navigator.onLine) return;
+      const pending = (state.milestones || []).filter(m => (m.photos || []).some(p => typeof p === "string" && p.startsWith("data:")));
+      if (!pending.length) return;
+      legacyMigrationRunning = true;
+      let moved = 0;
+      const savedEditing = currentEditingMedia;
+      try {
+        for (const ms of pending) {
+          const keep = [];
+          const newMedia = [];
+          for (const p of ms.photos) {
+            if (typeof p !== "string" || !p.startsWith("data:")) { keep.push(p); continue; }
+            try {
+              const blob = await (await fetch(p)).blob();
+              const file = new File([blob], `foto_${Date.now()}.jpg`, { type: blob.type || "image/jpeg" });
+              currentEditingMedia = [];
+              newMedia.push(await uploadMediaToCloudinary(file));
+              moved++;
+            } catch (e) {
+              console.warn("Foto non spostata su Cloudinary, resta nel telefono:", e);
+              keep.push(p);
+            }
+          }
+          if (newMedia.length) {
+            ms.media = [...newMedia, ...(ms.media || [])];
+            ms.photos = keep;
+            ms.updatedAt = Date.now();
+          }
+        }
+      } finally {
+        currentEditingMedia = savedEditing;
+        legacyMigrationRunning = false;
+      }
+      if (moved) {
+        saveLocalState();
+        renderAll();
+        pushToCloud();
+        showToast(`${moved} foto dei traguardi spostate nel cloud`);
+      }
     }
 
     function openMilestoneModal(milestoneId) {
@@ -2037,6 +2097,9 @@
       if (editId) {
         const existing = state.milestones.find(ms => ms.id === editId);
         if (existing) {
+          const keptIds = new Set(cloudMediaKept.map(md => md.id));
+          const removedIds = (existing.media || []).map(md => md && md.id).filter(id => id && !keptIds.has(id));
+          if (removedIds.length) state.deletedIds = Array.from(new Set([...(state.deletedIds || []), ...removedIds]));
           existing.schemaVersion = SCHEMA_VERSION;
           existing.icon = icon;
           existing.title = title;
@@ -4433,6 +4496,8 @@
       startCloudListener();
       registerAppResumeSyncListeners();
       syncFromServerNow(true);
+      migrateLegacyPhotosToCloudinary();
+      window.addEventListener("online", migrateLegacyPhotosToCloudinary);
 
       setInterval(() => {
         if (state.timer.status !== "idle") updateTimerUI();
