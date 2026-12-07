@@ -1362,9 +1362,13 @@
     }
 
     function getMilestonesPayloadForCloud() {
+      return milestonesPayloadFrom(state.milestones);
+    }
+
+    function milestonesPayloadFrom(list) {
       // Le vecchie foto salvate nel telefono (base64) NON vanno nel cloud: superano il limite di 1 MB del documento
-      return (state.milestones || [])
-        .filter(m => m.achieved || !m.isDefault)
+      return (list || [])
+        .filter(m => m.achieved || !m.isDefault || Number(m.updatedAt || 0) > 0)
         .map(m => ({ ...m, photos: (m.photos || []).filter(p => typeof p === "string" && !p.startsWith("data:")) }));
     }
 
@@ -1458,17 +1462,8 @@
           if (mlInp && state.timer.milkMl) {
             mlInp.value = state.timer.milkMl;
           }
-        } else if (isFromServer && data.timer.status === "idle" && state.timer.status !== "idle") {
-          const localAgeMs = Date.now() - localTimerUpdated;
-          if (localAgeMs > 120000) {
-            state.timer = {
-              ...state.timer,
-              ...data.timer
-            };
-          } else {
-            localTimerIsNewer = true;
-          }
         } else if (localTimerUpdated > remoteTimerUpdated) {
+          // Il mio cronometro è più recente (in corso, in pausa o fermato): non lo tocco, lo rimando al cloud
           localTimerIsNewer = true;
         }
       }
@@ -1508,27 +1503,100 @@
       }
     }
 
+    // Sceglie il cronometro più recente tra due versioni. Se la poppata di quel cronometro è già salvata, il cronometro è finito.
+    function pickNewerTimer(localTimer, remoteTimer, feedings) {
+      const loc = localTimer || {};
+      const rem = remoteTimer && typeof remoteTimer === "object" ? remoteTimer : null;
+      let chosen = !rem || Number(loc.updatedAt || 0) > Number(rem.updatedAt || 0) ? { ...loc } : { ...loc, ...rem };
+      if (chosen.status !== "idle" && chosen.sessionId && (feedings || []).some(f => f.id === chosen.sessionId)) {
+        chosen = {
+          ...chosen,
+          sessionId: null,
+          status: "idle",
+          feedingStartTimestamp: null,
+          startTimestamp: null,
+          pausedAtTimestamp: null,
+          accumulatedMs: 0,
+          updatedAt: Math.max(Number(loc.updatedAt || 0), Number((rem && rem.updatedAt) || 0)) + 1
+        };
+      }
+      return chosen;
+    }
+
+    let pushInFlight = null;
+    let pushQueued = false;
     async function pushToCloud() {
       if (!db || state.readOnlyScreen) return false;
       const code = (state.familyCode || "FRANCY-2026").trim().toUpperCase();
       if (code.length < 6) return false;
-
-      setSyncBadge("syncing", "↻ Sync...");
+      // Un invio alla volta: se ne arriva un altro mentre il primo è in corso, lo rifaccio subito dopo con lo stato aggiornato
+      if (pushInFlight) {
+        pushQueued = true;
+        return pushInFlight;
+      }
+      pushInFlight = doPushToCloud(code);
       try {
-        await db.collection("diario_francy").doc(code).set({
-          schemaVersion: SCHEMA_VERSION,
-          familyCode: code,
-          publicUrl: state.publicUrl || "",
-          feedings: state.feedings,
-          diapers: state.diapers,
-          weights: state.weights,
-          visits: state.visits,
-          milestones: getMilestonesPayloadForCloud(),
-          milestoneViews: state.milestoneViews || {},
-          timer: state.timer,
-          deletedIds: state.deletedIds.slice(-300),
-          updatedAt: Date.now()
-        }, { merge: true });
+        return await pushInFlight;
+      } finally {
+        pushInFlight = null;
+        if (pushQueued) {
+          pushQueued = false;
+          pushToCloud();
+        }
+      }
+    }
+
+    async function doPushToCloud(code) {
+      setSyncBadge("syncing", "↻ Sync...");
+      const ref = db.collection("diario_francy").doc(code);
+      try {
+        // Transazione: leggo il cloud, unisco con i miei dati e scrivo. Così un telefono rimasto indietro
+        // non può più riportare la poppata a zero o cancellare eventi registrati dall'altro.
+        const merged = await db.runTransaction(async (tx) => {
+          const snap = await tx.get(ref);
+          const remote = snap.exists ? (snap.data() || {}) : {};
+          const del = new Set([...(state.deletedIds || []), ...(remote.deletedIds || [])]);
+          const feedings = mergeById(state.feedings, remote.feedings, del);
+          const out = {
+            deletedIds: Array.from(del).slice(-300),
+            feedings,
+            diapers: mergeById(state.diapers, remote.diapers, del),
+            weights: mergeById(state.weights, remote.weights, del),
+            visits: mergeById(state.visits, remote.visits, del),
+            milestones: mergeMilestonesLists(state.milestones, remote.milestones || [], del),
+            milestoneViews: mergeMilestoneViewsMaps(state.milestoneViews || {}, remote.milestoneViews || {}),
+            timer: pickNewerTimer(state.timer, remote.timer, feedings)
+          };
+          tx.set(ref, {
+            schemaVersion: SCHEMA_VERSION,
+            familyCode: code,
+            publicUrl: state.publicUrl || remote.publicUrl || "",
+            feedings: out.feedings,
+            diapers: out.diapers,
+            weights: out.weights,
+            visits: out.visits,
+            milestones: milestonesPayloadFrom(out.milestones),
+            milestoneViews: out.milestoneViews,
+            timer: out.timer,
+            deletedIds: out.deletedIds,
+            updatedAt: Date.now()
+          }, { merge: true });
+          return out;
+        });
+
+        // Riporto nel telefono quello che è stato scritto (senza perdere tocchi fatti nel frattempo)
+        const del = new Set([...(state.deletedIds || []), ...merged.deletedIds]);
+        state.deletedIds = Array.from(del).slice(-300);
+        state.feedings = mergeById(state.feedings, merged.feedings, del);
+        state.diapers = mergeById(state.diapers, merged.diapers, del);
+        state.weights = mergeById(state.weights, merged.weights, del);
+        state.visits = mergeById(state.visits, merged.visits, del);
+        state.milestones = mergeMilestonesLists(state.milestones, merged.milestones, del);
+        state.milestoneViews = mergeMilestoneViewsMaps(state.milestoneViews || {}, merged.milestoneViews);
+        state.timer = pickNewerTimer(state.timer, merged.timer, state.feedings);
+        saveLocalState();
+        renderAll();
+
         setSyncBadge("ok", "● Sync Live");
         if (pushRetryTimer) { clearTimeout(pushRetryTimer); pushRetryTimer = null; }
         return true;
@@ -3884,6 +3952,37 @@
       };
       const jsonStr = JSON.stringify(backupPayload, null, 2);
       const fileName = `diario-francy-backup-${getLocalDateStr(new Date())}.json`;
+
+      // App Android: salvo il file e apro il menu "Condividi" (Telegram, WhatsApp, Drive...)
+      const cap = window.Capacitor;
+      const plugins = cap && cap.Plugins;
+      if (cap && cap.isNativePlatform && cap.isNativePlatform()) {
+        if (plugins && plugins.Filesystem && plugins.Share) {
+          try {
+            const written = await plugins.Filesystem.writeFile({
+              path: fileName,
+              data: jsonStr,
+              directory: "CACHE",
+              encoding: "utf8"
+            });
+            await plugins.Share.share({
+              title: "Backup Diario Francy",
+              text: `Backup Diario Francy del ${new Date().toLocaleDateString("it-IT")}`,
+              files: [written.uri],
+              dialogTitle: "Invia il backup (es. Telegram)"
+            });
+            showToast("Backup pronto: scegli Telegram e invialo");
+          } catch (e) {
+            const msg = String((e && e.message) || e || "");
+            if (/cancel/i.test(msg)) return;
+            console.warn("Condivisione backup non riuscita:", e);
+            showToast("Condivisione non riuscita: " + msg.slice(0, 80));
+          }
+          return;
+        }
+        showToast("Backup non disponibile: nell'APK mancano i plugin Filesystem e Share");
+        return;
+      }
 
       try {
         const file = new File([jsonStr], fileName, { type: "application/json" });
