@@ -1,0 +1,18 @@
+{
+  "id": "./?view=nonni",
+  "name": "Diario Francy · Nonni",
+  "short_name": "Francy",
+  "description": "I traguardi, il peso e le visite di Francy, aggiornati in tempo reale.",
+  "start_url": "./?view=nonni&family=FRANCY-2026",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0c120e",
+  "theme_color": "#0c120e",
+  "lang": "it",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
