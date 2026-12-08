@@ -4,6 +4,28 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Diario Francy</title>
+  <meta name="theme-color" content="#0c120e" />
+  <script>
+    // PWA "Diario Francy Nonni": il manifest viene collegato SOLO nella vista sola lettura (?view=nonni)
+    (function () {
+      try {
+        var q = new URLSearchParams(location.search);
+        if (q.get("view") !== "nonni") return;
+        var add = function (tag, attrs) {
+          var el = document.createElement(tag);
+          for (var k in attrs) el.setAttribute(k, attrs[k]);
+          document.head.appendChild(el);
+        };
+        add("link", { rel: "manifest", href: "manifest-nonni.json" });
+        add("link", { rel: "apple-touch-icon", href: "icon-192.png" });
+        add("link", { rel: "icon", type: "image/png", href: "icon-192.png" });
+        add("meta", { name: "apple-mobile-web-app-capable", content: "yes" });
+        add("meta", { name: "mobile-web-app-capable", content: "yes" });
+        add("meta", { name: "apple-mobile-web-app-title", content: "Francy" });
+        add("meta", { name: "apple-mobile-web-app-status-bar-style", content: "black-translucent" });
+      } catch (e) {}
+    })();
+  </script>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
@@ -88,6 +110,36 @@
   <div id="readonly-banner" class="hidden bg-avocado-soft border-b border-avocado">
     <div class="max-w-lg mx-auto px-4 py-2 text-center text-xs font-bold text-avocado">
       👁️ Bacheca Sola Lettura di Francy • Aggiornata in tempo reale
+    </div>
+    <div id="nonni-push-actions" class="hidden max-w-lg mx-auto px-4 pb-2 flex gap-2 justify-center">
+      <button type="button" id="btn-nonni-install" onclick="installNonniApp()"
+        class="hidden btn-press px-3 py-1.5 rounded-xl app-elevated font-bold text-xs">📲 Metti sulla Home</button>
+      <button type="button" id="btn-nonni-push" onclick="enableNonniPush()"
+        class="hidden btn-press px-3 py-1.5 rounded-xl bg-avocado font-bold text-xs">🔔 Avvisami dei traguardi</button>
+    </div>
+  </div>
+
+  <!-- SCHERMATA DI BENVENUTO: INVITO AD ATTIVARE LE NOTIFICHE (genitori e nonni) -->
+  <div id="modal-push-welcome" class="hidden fixed inset-0 z-[60] bg-black/85 flex items-center justify-center p-4">
+    <div class="app-card w-full max-w-sm rounded-3xl p-6 space-y-4 text-center max-h-[92vh] overflow-y-auto">
+      <img src="icon-192.png" alt="" onerror="this.style.display='none'" class="w-20 h-20 rounded-3xl mx-auto shadow-lg" />
+      <h3 id="pw-title" class="font-extrabold text-xl">🔔 Non perderti un traguardo!</h3>
+      <div id="pw-body" class="text-sm space-y-3 text-left"></div>
+      <div class="space-y-2">
+        <button type="button" id="pw-main-btn" class="btn-press w-full py-3.5 rounded-2xl bg-avocado font-extrabold text-sm">🔔 Attiva le notifiche</button>
+        <button type="button" onclick="snoozePushWelcome()" class="btn-press w-full py-2.5 rounded-2xl app-elevated font-bold text-xs text-muted">Più tardi</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODALE AIUTO INSTALLAZIONE (iPhone) -->
+  <div id="modal-install-help" class="hidden fixed inset-0 z-50 bg-black/75 flex items-end sm:items-center justify-center p-4">
+    <div class="app-card w-full max-w-md rounded-3xl p-5 space-y-3">
+      <div class="flex items-center justify-between">
+        <h3 class="font-bold text-lg">📲 Francy sulla Home</h3>
+        <button onclick="closeModal('modal-install-help')" class="px-3 py-1 rounded-xl app-elevated text-sm font-bold">✕</button>
+      </div>
+      <div id="install-help-text" class="text-sm space-y-2"></div>
     </div>
   </div>
 
@@ -861,6 +913,26 @@
         <button type="button" onclick="copyNonniLink()" class="btn-press w-full py-3 rounded-xl bg-avocado font-extrabold text-xs">
           📋 Copia Link Sola Lettura per Nonni &amp; Amici
         </button>
+      </div>
+
+      <div id="parent-push-settings" class="hidden app-elevated rounded-2xl p-3.5 space-y-2.5">
+        <label class="block text-xs font-bold text-avocado">🔔 Notifiche Traguardi (Mamma &amp; Papà)</label>
+        <p class="text-[11px] text-muted">Quando aggiungi un traguardo, l'altro genitore e i nonni ricevono una notifica. La chiave resta solo su questo telefono (non va nel cloud né nei backup).</p>
+        <div class="flex gap-2">
+          <select id="push-sender-name" onchange="saveParentPushSettings()" class="flex-1 px-3 py-2 rounded-xl app-card text-xs font-bold">
+            <option value="">Chi sono?</option>
+            <option value="Mamma">👩 Mamma</option>
+            <option value="Papà">👨 Papà</option>
+          </select>
+        </div>
+        <input type="password" id="push-rest-key" placeholder="Chiave API OneSignal (incollala qui)" autocomplete="off"
+          onchange="saveParentPushSettings()"
+          class="w-full px-3 py-2 rounded-xl app-card text-xs font-mono" />
+        <div class="flex gap-2">
+          <button type="button" onclick="enableParentPush()" class="btn-press flex-1 py-2.5 rounded-xl bg-avocado font-extrabold text-xs">🔔 Attiva su questo telefono</button>
+          <button type="button" onclick="sendTestPush()" class="btn-press px-3 py-2.5 rounded-xl app-card font-bold text-xs">Prova</button>
+        </div>
+        <p id="push-status-label" class="text-[11px] text-muted">Non attive</p>
       </div>
 
       <button type="button" onclick="enterReadOnlyPreview()" class="btn-press w-full py-3 rounded-2xl app-elevated font-bold text-xs">
@@ -2162,9 +2234,11 @@
         .map(({ legacy, ...cleanObj }) => cleanObj);
 
       let savedMilestone = null;
+      let isNewAchievement = true;
       if (editId) {
         const existing = state.milestones.find(ms => ms.id === editId);
         if (existing) {
+          isNewAchievement = !existing.achieved;
           const keptIds = new Set(cloudMediaKept.map(md => md.id));
           const removedIds = (existing.media || []).map(md => md && md.id).filter(id => id && !keptIds.has(id));
           if (removedIds.length) state.deletedIds = Array.from(new Set([...(state.deletedIds || []), ...removedIds]));
@@ -2220,6 +2294,12 @@
         ts,
         30
       );
+
+      if (isNewAchievement) {
+        sendMilestonePush(savedMilestone).then(sent => {
+          if (sent) showToast(`🔔 Notifica inviata: "${title}"`);
+        });
+      }
     });
 
     async function resetOrDeleteMilestone(id) {
@@ -4579,6 +4659,388 @@
     }
 
     // ==========================================
+    // 14. NOTIFICHE TRAGUARDI (ONESIGNAL)
+    // Mamma & Papà: app Android (plugin @onesignal/capacitor-plugin) -> inviano e ricevono.
+    // Nonni: vista ?view=nonni installata come app dal browser (web push) -> ricevono soltanto.
+    // La chiave API OneSignal NON è nel codice: si incolla una volta nelle impostazioni
+    // dei due telefoni Android e resta solo nel loro localStorage (mai su Firestore o nei backup).
+    // ==========================================
+    const ONESIGNAL_APP_ID = "ea3a98ba-53ad-4ec3-8220-c33db7373c79";
+    const PUSH_LS = {
+      deviceId: "df_push_device_id",
+      restKey: "df_push_rest_key",
+      senderName: "df_push_sender_name",
+      enabled: "df_push_enabled"
+    };
+    let webOneSignal = null;
+    let deferredInstallPrompt = null;
+
+    function isPushConfigured() {
+      return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(ONESIGNAL_APP_ID);
+    }
+    function isNativeApp() {
+      const cap = window.Capacitor;
+      return !!(cap && cap.isNativePlatform && cap.isNativePlatform());
+    }
+    function getNativeOneSignal() {
+      const cap = window.Capacitor;
+      return (cap && cap.Plugins && cap.Plugins.OneSignalCapacitor) || null;
+    }
+    function isIOSDevice() {
+      return /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    }
+    function isStandaloneApp() {
+      return (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) || window.navigator.standalone === true;
+    }
+    function getPushDeviceId() {
+      let id = localStorage.getItem(PUSH_LS.deviceId);
+      if (!id) {
+        id = "dev_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 8);
+        localStorage.setItem(PUSH_LS.deviceId, id);
+      }
+      return id;
+    }
+    function getPushFamilyTag() {
+      return (state.familyCode || "FRANCY-2026").trim().toUpperCase();
+    }
+    function getNonniBaseUrl() {
+      return (state.publicUrl || "https://ziomonte80.github.io/diario-francy/")
+        .replace(/\/index\.html$/, "")
+        .replace(/\/$/, "");
+    }
+    function getNonniLinkUrl() {
+      return `${getNonniBaseUrl()}/?view=nonni&family=${encodeURIComponent(state.familyCode)}`;
+    }
+
+    // ---------- Mamma & Papà (app Android) ----------
+    async function initNativePush() {
+      const os = getNativeOneSignal();
+      if (!os || !isPushConfigured()) return false;
+      try {
+        await os.initialize({ appId: ONESIGNAL_APP_ID });
+        const tags = { family: getPushFamilyTag(), ruolo: "genitore", dev: getPushDeviceId() };
+        const name = localStorage.getItem(PUSH_LS.senderName);
+        if (name) tags.nome = name;
+        await os.addTags({ tags });
+        if (localStorage.getItem(PUSH_LS.enabled) === "1") {
+          await os.requestPermission({ fallbackToSettings: false });
+        }
+        return true;
+      } catch (e) {
+        console.warn("OneSignal nativo non avviato:", e);
+        return false;
+      }
+    }
+
+    function updateParentPushStatus() {
+      const label = document.getElementById("push-status-label");
+      if (!label) return;
+      const parts = [];
+      if (!isPushConfigured()) parts.push("⚠️ App ID OneSignal non ancora inserito nel codice");
+      else if (!getNativeOneSignal()) parts.push("⚠️ Plugin OneSignal non presente in questo APK");
+      parts.push(localStorage.getItem(PUSH_LS.enabled) === "1" ? "✓ Ricevi le notifiche" : "Notifiche non ancora attivate");
+      parts.push(localStorage.getItem(PUSH_LS.restKey) ? "✓ Può inviare" : "Chiave mancante: non invia");
+      label.textContent = parts.join(" • ");
+    }
+
+    function saveParentPushSettings() {
+      const name = document.getElementById("push-sender-name").value;
+      const key = document.getElementById("push-rest-key").value.trim();
+      if (name) localStorage.setItem(PUSH_LS.senderName, name); else localStorage.removeItem(PUSH_LS.senderName);
+      if (key) localStorage.setItem(PUSH_LS.restKey, key); else localStorage.removeItem(PUSH_LS.restKey);
+      updateParentPushStatus();
+    }
+
+    async function enableParentPush() {
+      saveParentPushSettings();
+      if (!isNativeApp()) { showToast("Le notifiche di mamma e papà funzionano nell'app Android"); return; }
+      if (!isPushConfigured()) { showToast("Manca l'App ID OneSignal nel codice"); return; }
+      const os = getNativeOneSignal();
+      if (!os) { showToast("Plugin OneSignal non installato in questo APK"); return; }
+      try {
+        await os.initialize({ appId: ONESIGNAL_APP_ID });
+        const res = await os.requestPermission({ fallbackToSettings: true });
+        const granted = !!(res && res.permission);
+        const tags = { family: getPushFamilyTag(), ruolo: "genitore", dev: getPushDeviceId() };
+        const name = localStorage.getItem(PUSH_LS.senderName);
+        if (name) tags.nome = name;
+        await os.addTags({ tags });
+        if (granted) localStorage.setItem(PUSH_LS.enabled, "1");
+        showToast(granted ? "🔔 Notifiche attivate su questo telefono!" : "Permesso negato: attivalo dalle impostazioni Android");
+      } catch (e) {
+        console.warn(e);
+        showToast("Errore attivazione notifiche");
+      }
+      updateParentPushStatus();
+    }
+
+    async function postOneSignalNotification(payload) {
+      const key = localStorage.getItem(PUSH_LS.restKey);
+      const cap = window.Capacitor;
+      const http = cap && cap.Plugins && cap.Plugins.CapacitorHttp;
+      if (!isNativeApp() || !isPushConfigured() || !key || !http) return false;
+      try {
+        // CapacitorHttp passa dal lato nativo: niente blocchi CORS del browser
+        const res = await http.request({
+          url: "https://api.onesignal.com/notifications",
+          method: "POST",
+          headers: { "Content-Type": "application/json; charset=utf-8", "Authorization": "Key " + key },
+          data: { app_id: ONESIGNAL_APP_ID, target_channel: "push", ...payload }
+        });
+        if (res.status >= 300) console.warn("OneSignal ha risposto", res.status, res.data);
+        return res.status < 300;
+      } catch (e) {
+        console.warn("Invio notifica fallito:", e);
+        return false;
+      }
+    }
+
+    async function sendMilestonePush(ms) {
+      if (!ms || state.readOnlyScreen) return false;
+      const name = localStorage.getItem(PUSH_LS.senderName);
+      const text = `${name ? name + " ha aggiunto" : "Aggiunto"}: ${ms.icon || "🏆"} ${ms.title}`;
+      const firstMedia = (ms.media || []).find(md => md && (md.type === "image" ? md.url : md.posterUrl));
+      const image = firstMedia ? (firstMedia.type === "image" ? firstMedia.url : firstMedia.posterUrl) : null;
+      const payload = {
+        filters: [
+          { field: "tag", key: "family", relation: "=", value: getPushFamilyTag() },
+          { field: "tag", key: "dev", relation: "!=", value: getPushDeviceId() }
+        ],
+        headings: { en: "🎉 Nuovo traguardo di Francy!", it: "🎉 Nuovo traguardo di Francy!" },
+        contents: { en: text, it: text },
+        web_url: getNonniLinkUrl(),
+        chrome_web_icon: getNonniBaseUrl() + "/icon-192.png"
+      };
+      if (image) {
+        payload.big_picture = image;
+        payload.chrome_web_image = image;
+      }
+      return postOneSignalNotification(payload);
+    }
+
+    async function sendTestPush() {
+      saveParentPushSettings();
+      if (!localStorage.getItem(PUSH_LS.restKey)) { showToast("Incolla prima la chiave API OneSignal"); return; }
+      const ok = await postOneSignalNotification({
+        filters: [{ field: "tag", key: "family", relation: "=", value: getPushFamilyTag() }],
+        headings: { en: "🥑 Diario Francy", it: "🥑 Diario Francy" },
+        contents: { en: "Notifica di prova: funziona! ✓", it: "Notifica di prova: funziona! ✓" },
+        web_url: getNonniLinkUrl(),
+        chrome_web_icon: getNonniBaseUrl() + "/icon-192.png"
+      });
+      showToast(ok ? "Prova inviata a tutta la famiglia (anche a te)" : "Invio non riuscito: controlla chiave e connessione");
+    }
+
+    // ---------- Nonni (app installata dal browser) ----------
+    function loadWebOneSignal() {
+      window.OneSignalDeferred = window.OneSignalDeferred || [];
+      const script = document.createElement("script");
+      script.src = "https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js";
+      script.defer = true;
+      document.head.appendChild(script);
+      window.OneSignalDeferred.push(async function (OneSignal) {
+        try {
+          const dir = location.pathname.replace(/[^/]*$/, ""); // es. "/diario-francy/"
+          await OneSignal.init({
+            appId: ONESIGNAL_APP_ID,
+            serviceWorkerPath: dir.slice(1) + "OneSignalSDKWorker.js",
+            serviceWorkerParam: { scope: dir },
+            notifyButton: { enable: false }
+          });
+          webOneSignal = OneSignal;
+          if (OneSignal.Notifications.permission) await tagNonniDevice();
+          setTimeout(showNonniPushWelcome, 1500);
+          OneSignal.Notifications.addEventListener("permissionChange", () => updateNonniPushButtons());
+        } catch (e) {
+          console.warn("OneSignal web non avviato:", e);
+        }
+        updateNonniPushButtons();
+      });
+    }
+
+    async function tagNonniDevice() {
+      if (!webOneSignal) return;
+      try {
+        await webOneSignal.User.addTags({ family: getPushFamilyTag(), ruolo: "nonni", dev: getPushDeviceId() });
+      } catch (e) { console.warn(e); }
+    }
+
+    function updateNonniPushButtons() {
+      const box = document.getElementById("nonni-push-actions");
+      const pushBtn = document.getElementById("btn-nonni-push");
+      const installBtn = document.getElementById("btn-nonni-install");
+      if (!box || !isUrlReadOnly || isNativeApp()) return;
+
+      const canInstall = !isStandaloneApp() && (!!deferredInstallPrompt || isIOSDevice());
+      installBtn.classList.toggle("hidden", !canInstall);
+
+      let showPush = isPushConfigured();
+      if (webOneSignal) {
+        const granted = webOneSignal.Notifications.permission;
+        pushBtn.textContent = granted ? "🔔 Avvisi attivi ✓" : "🔔 Avvisami dei traguardi";
+        pushBtn.disabled = !!granted;
+        if (!webOneSignal.Notifications.isPushSupported() && !(isIOSDevice() && !isStandaloneApp())) showPush = false;
+      }
+      pushBtn.classList.toggle("hidden", !showPush);
+      box.classList.toggle("hidden", !canInstall && !showPush);
+    }
+
+    function showInstallHelp(reason) {
+      const ios = isIOSDevice();
+      const steps = ios
+        ? `<p>1. Apri questa pagina con <b>Safari</b>.</p>
+           <p>2. Tocca il tasto <b>Condividi</b> (il quadrato con la freccia ⬆️).</p>
+           <p>3. Scegli <b>«Aggiungi alla schermata Home»</b> e poi <b>«Aggiungi»</b>.</p>
+           <p>4. Apri <b>Francy</b> dall'icona sulla Home e tocca <b>«🔔 Avvisami dei traguardi»</b>.</p>
+           <p class="text-xs text-muted">Su iPhone le notifiche funzionano solo dall'icona sulla Home e con iOS 16.4 o più recente.</p>`
+        : `<p>1. Apri il menu del browser (i tre puntini ⋮ in alto a destra).</p>
+           <p>2. Scegli <b>«Aggiungi a schermata Home»</b> o <b>«Installa app»</b>.</p>
+           <p>3. Apri <b>Francy</b> dall'icona e tocca <b>«🔔 Avvisami dei traguardi»</b>.</p>`;
+      document.getElementById("install-help-text").innerHTML =
+        (reason ? `<p class="font-bold text-avocado">${reason}</p>` : "") + steps;
+      openModal("modal-install-help");
+    }
+
+    async function installNonniApp() {
+      if (deferredInstallPrompt) {
+        deferredInstallPrompt.prompt();
+        try { await deferredInstallPrompt.userChoice; } catch (_) {}
+        deferredInstallPrompt = null;
+        updateNonniPushButtons();
+        return;
+      }
+      showInstallHelp("");
+    }
+
+    async function enableNonniPush() {
+      if (isIOSDevice() && !isStandaloneApp()) {
+        showInstallHelp("Prima metti Francy sulla Home, poi attiva gli avvisi da lì:");
+        return;
+      }
+      if (!webOneSignal) { showToast("Un attimo, sto preparando gli avvisi... riprova tra qualche secondo"); return; }
+      try {
+        await webOneSignal.Notifications.requestPermission();
+        if (webOneSignal.Notifications.permission) {
+          await tagNonniDevice();
+          showToast("🔔 Fatto! Riceverai un avviso a ogni nuovo traguardo di Francy");
+        } else {
+          showToast("Permesso non concesso: attivalo dalle impostazioni del browser");
+        }
+      } catch (e) {
+        console.warn(e);
+        showToast("Non è stato possibile attivare gli avvisi");
+      }
+      updateNonniPushButtons();
+    }
+
+    // ---------- Schermata di benvenuto ----------
+    const PUSH_WELCOME_SNOOZE_KEY = "df_push_welcome_snooze_until";
+    function isPushWelcomeSnoozed() {
+      return Date.now() < Number(localStorage.getItem(PUSH_WELCOME_SNOOZE_KEY) || 0);
+    }
+    function snoozePushWelcome() {
+      localStorage.setItem(PUSH_WELCOME_SNOOZE_KEY, String(Date.now() + 3 * 24 * 3600 * 1000)); // ripropone tra 3 giorni
+      closeModal("modal-push-welcome");
+    }
+
+    function showParentPushWelcome() {
+      if (!isPushConfigured() || !getNativeOneSignal() || isPushWelcomeSnoozed()) return;
+      if (localStorage.getItem(PUSH_LS.enabled) === "1" && localStorage.getItem(PUSH_LS.restKey)) return;
+      const name = localStorage.getItem(PUSH_LS.senderName) || "";
+      const hasKey = !!localStorage.getItem(PUSH_LS.restKey);
+      document.getElementById("pw-title").textContent = "🔔 Non perderti un traguardo!";
+      document.getElementById("pw-body").innerHTML = `
+        <p class="text-center text-muted">Quando uno di voi due segna un traguardo di Francy, l'altro (e i nonni) riceve subito un avviso.</p>
+        <div class="flex gap-2">
+          <button type="button" data-who="Mamma" class="pw-who btn-press flex-1 py-3 rounded-2xl app-elevated font-bold">👩 Sono la Mamma</button>
+          <button type="button" data-who="Papà" class="pw-who btn-press flex-1 py-3 rounded-2xl app-elevated font-bold">👨 Sono il Papà</button>
+        </div>
+        ${hasKey ? "" : `<input type="password" id="pw-key" placeholder="Incolla la chiave OneSignal" autocomplete="off"
+          class="w-full px-3 py-2.5 rounded-xl app-elevated text-xs font-mono" />
+          <p class="text-[11px] text-muted">La chiave te la passa Luca (per esempio su Telegram). Senza chiave ricevi gli avvisi ma non li invii.</p>`}`;
+      let chosen = name;
+      const paint = () => document.querySelectorAll(".pw-who").forEach(b => {
+        const on = b.dataset.who === chosen;
+        b.classList.toggle("bg-avocado", on);
+        b.classList.toggle("app-elevated", !on);
+      });
+      document.querySelectorAll(".pw-who").forEach(b => b.onclick = () => { chosen = b.dataset.who; paint(); });
+      paint();
+      const btn = document.getElementById("pw-main-btn");
+      btn.textContent = "🔔 Attiva le notifiche";
+      btn.onclick = async () => {
+        if (!chosen) { showToast("Scegli prima Mamma o Papà"); return; }
+        document.getElementById("push-sender-name").value = chosen;
+        const keyInput = document.getElementById("pw-key");
+        if (keyInput && keyInput.value.trim()) document.getElementById("push-rest-key").value = keyInput.value.trim();
+        closeModal("modal-push-welcome");
+        await enableParentPush();
+      };
+      openModal("modal-push-welcome");
+    }
+
+    function showNonniPushWelcome() {
+      if (!isPushConfigured() || isPushWelcomeSnoozed()) return;
+      if (!document.getElementById("modal-push-welcome").classList.contains("hidden")) return;
+      if (webOneSignal && webOneSignal.Notifications.permission) return;
+      const ios = isIOSDevice();
+      const needsHome = ios && !isStandaloneApp();
+      const title = document.getElementById("pw-title");
+      const body = document.getElementById("pw-body");
+      const btn = document.getElementById("pw-main-btn");
+      if (needsHome) {
+        title.textContent = "👋 Ciao nonni!";
+        body.innerHTML = `
+          <p class="text-center text-muted">Mettete Francy sulla Home: riceverete un avviso a ogni nuovo traguardo, con la foto.</p>
+          <p>1. Toccate <b>Condividi</b> (il quadrato con la freccia ⬆️) in Safari.</p>
+          <p>2. Scegliete <b>«Aggiungi alla schermata Home»</b> → <b>«Aggiungi»</b>.</p>
+          <p>3. Aprite <b>Francy</b> dall'icona: lì vi chiederà di attivare gli avvisi.</p>
+          <p class="text-[11px] text-muted">Serve iOS 16.4 o più recente.</p>`;
+        btn.textContent = "Ho capito";
+        btn.onclick = () => closeModal("modal-push-welcome");
+      } else {
+        title.textContent = "👋 Ciao nonni!";
+        const canInstall = !isStandaloneApp() && !!deferredInstallPrompt;
+        body.innerHTML = `
+          <p class="text-center text-muted">Volete un avviso ogni volta che Francy raggiunge un nuovo traguardo? Arriva anche con l'app chiusa, con la foto.</p>
+          ${canInstall ? `<button type="button" onclick="installNonniApp()" class="btn-press w-full py-3 rounded-2xl app-elevated font-bold text-sm">📲 Metti Francy sulla Home</button>` : ""}`;
+        btn.textContent = "🔔 Sì, avvisatemi!";
+        btn.onclick = async () => {
+          closeModal("modal-push-welcome");
+          await enableNonniPush();
+        };
+      }
+      openModal("modal-push-welcome");
+    }
+
+    function initPushNotifications() {
+      if (isNativeApp()) {
+        document.getElementById("parent-push-settings").classList.remove("hidden");
+        document.getElementById("push-sender-name").value = localStorage.getItem(PUSH_LS.senderName) || "";
+        document.getElementById("push-rest-key").value = localStorage.getItem(PUSH_LS.restKey) || "";
+        initNativePush().finally(() => {
+          updateParentPushStatus();
+          setTimeout(showParentPushWelcome, 1200);
+        });
+        return;
+      }
+      if (!isUrlReadOnly) return;
+      window.addEventListener("beforeinstallprompt", (e) => {
+        e.preventDefault();
+        deferredInstallPrompt = e;
+        updateNonniPushButtons();
+      });
+      window.addEventListener("appinstalled", () => {
+        deferredInstallPrompt = null;
+        updateNonniPushButtons();
+      });
+      if (isPushConfigured()) loadWebOneSignal();
+      if (isIOSDevice() && !isStandaloneApp()) setTimeout(showNonniPushWelcome, 2000);
+      updateNonniPushButtons();
+    }
+
+
+    // ==========================================
     // 13. AVVIO APPLICAZIONE
     // ==========================================
     function init() {
@@ -4597,6 +5059,7 @@
       syncFromServerNow(true);
       migrateLegacyPhotosToCloudinary();
       window.addEventListener("online", migrateLegacyPhotosToCloudinary);
+      initPushNotifications();
 
       setInterval(() => {
         if (state.timer.status !== "idle") updateTimerUI();
