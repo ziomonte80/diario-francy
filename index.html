@@ -2292,7 +2292,8 @@
         `${icon} Traguardo Francy: ${title}`,
         notes || `Raggiunto ${formatAgeAtDate(dateStr)}`,
         ts,
-        30
+        30,
+        { allDay: true }
       );
 
       if (isNewAchievement) {
@@ -2496,7 +2497,7 @@
         </div>` : "";
 
       return `
-        <div class="app-elevated rounded-2xl p-3.5 space-y-2 border-l-4 border-l-[#84cc16]">
+        <div data-ms-card="${ms.id}" class="app-elevated rounded-2xl p-3.5 space-y-2 border-l-4 border-l-[#84cc16] transition-shadow">
           <div class="flex items-start justify-between gap-2">
             <div class="flex items-start gap-2.5">
               <span class="text-2xl leading-none mt-0.5">${escapeHtml(ms.icon || "🏆")}</span>
@@ -3920,11 +3921,21 @@
       }
     }
 
-    async function syncEventToDedicatedCalendar(title, description, startTimestamp, durationMinutes) {
+    async function syncEventToDedicatedCalendar(title, description, startTimestamp, durationMinutes, options) {
       const plugin = getCalendarPlugin();
       if (!plugin || !state.calendarId) return;
+      const allDay = !!(options && options.allDay);
       try {
-        await plugin.createEvent({
+        await plugin.createEvent(allDay ? {
+          // Evento di tutto il giorno (data inclusiva: inizio = fine = quel giorno), senza promemoria
+          title,
+          description,
+          calendarId: state.calendarId,
+          startDate: startTimestamp,
+          endDate: startTimestamp,
+          isAllDay: true,
+          alerts: []
+        } : {
           title,
           description,
           calendarId: state.calendarId,
@@ -3968,7 +3979,7 @@
       for (const ms of state.milestones.filter(m => m.achieved && m.dateStr)) {
         const [y, m, d] = ms.dateStr.split("-").map(Number);
         const ts = new Date(y, m - 1, d, 12, 0, 0).getTime();
-        await syncEventToDedicatedCalendar(`${ms.icon || "🏆"} Traguardo: ${ms.title}`, ms.notes || formatAgeAtDate(ms.dateStr), ts, 30);
+        await syncEventToDedicatedCalendar(`${ms.icon || "🏆"} Traguardo: ${ms.title}`, ms.notes || formatAgeAtDate(ms.dateStr), ts, 30, { allDay: true });
         count++;
       }
       showToast(`${count} eventi inviati a Google Calendar!`);
@@ -4712,11 +4723,44 @@
       return `${getNonniBaseUrl()}/?view=nonni&family=${encodeURIComponent(state.familyCode)}`;
     }
 
+    // ---------- Apertura del traguardo toccando la notifica ----------
+    function openMilestoneFromNotification(milestoneId, attempt) {
+      if (!milestoneId) return;
+      attempt = attempt || 0;
+      const ms = state.milestones.find(m => m.id === milestoneId && m.achieved);
+      if (!ms) {
+        // il traguardo può arrivare dal cloud qualche secondo dopo l'apertura
+        if (attempt < 30) setTimeout(() => openMilestoneFromNotification(milestoneId, attempt + 1), 500);
+        return;
+      }
+      ["modal-push-welcome", "modal-nonni", "modal-install-help"].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.classList.add("hidden");
+      });
+      if (!state.readOnlyScreen) switchTab("milestones");
+      renderMilestonesSection();
+      setTimeout(() => {
+        const card = Array.from(document.querySelectorAll(`[data-ms-card="${milestoneId}"]`)).find(el => el.offsetParent !== null);
+        if (card) {
+          card.scrollIntoView({ behavior: "smooth", block: "center" });
+          card.style.boxShadow = "0 0 0 3px var(--avocado)";
+          setTimeout(() => { card.style.boxShadow = ""; }, 3500);
+        }
+        if (getMilestoneMediaList(ms).length) setTimeout(() => openMilestonePhotoViewer(milestoneId, 0), 900);
+      }, 350);
+    }
+
     // ---------- Mamma & Papà (app Android) ----------
     async function initNativePush() {
       const os = getNativeOneSignal();
       if (!os || !isPushConfigured()) return false;
       try {
+        if (os.addListener) {
+          os.addListener("notificationClick", (ev) => {
+            const data = (ev && ev.notification && ev.notification.additionalData) || {};
+            if (data.milestoneId) openMilestoneFromNotification(data.milestoneId);
+          });
+        }
         await os.initialize({ appId: ONESIGNAL_APP_ID });
         const tags = { family: getPushFamilyTag(), ruolo: "genitore", dev: getPushDeviceId() };
         const name = localStorage.getItem(PUSH_LS.senderName);
@@ -4808,7 +4852,8 @@
         ],
         headings: { en: "🎉 Nuovo traguardo di Francy!", it: "🎉 Nuovo traguardo di Francy!" },
         contents: { en: text, it: text },
-        web_url: getNonniLinkUrl(),
+        data: { milestoneId: ms.id },
+        web_url: `${getNonniLinkUrl()}&ms=${encodeURIComponent(ms.id)}`,
         chrome_web_icon: getNonniBaseUrl() + "/icon-192.png"
       };
       if (image) {
@@ -4845,7 +4890,10 @@
             appId: ONESIGNAL_APP_ID,
             serviceWorkerPath: dir.slice(1) + "OneSignalSDKWorker.js",
             serviceWorkerParam: { scope: dir },
-            notifyButton: { enable: false }
+            notifyButton: { enable: false },
+            // toccando la notifica riusa la finestra già aperta e la porta al traguardo
+            notificationClickHandlerMatch: "origin",
+            notificationClickHandlerAction: "navigate"
           });
           webOneSignal = OneSignal;
           if (OneSignal.Notifications.permission) await tagNonniDevice();
@@ -5025,6 +5073,12 @@
         return;
       }
       if (!isUrlReadOnly) return;
+      const msFromUrl = urlParams.get("ms");
+      if (msFromUrl) {
+        openMilestoneFromNotification(msFromUrl);
+        // tolgo ?ms= dall'indirizzo, così ricaricando non riapre la galleria
+        try { const u = new URL(location.href); u.searchParams.delete("ms"); history.replaceState(null, "", u.toString()); } catch (_) {}
+      }
       window.addEventListener("beforeinstallprompt", (e) => {
         e.preventDefault();
         deferredInstallPrompt = e;
