@@ -2296,11 +2296,10 @@
         { allDay: true }
       );
 
-      if (isNewAchievement) {
-        sendMilestonePush(savedMilestone).then(sent => {
-          if (sent) showToast(`🔔 Notifica inviata: "${title}"`);
-        });
-      }
+      // notifica sia per i traguardi nuovi sia per le modifiche (mai per le cancellazioni)
+      sendMilestonePush(savedMilestone, !isNewAchievement).then(sent => {
+        if (sent) showToast(`🔔 Notifica inviata: "${title}"`);
+      });
     });
 
     async function resetOrDeleteMilestone(id) {
@@ -4839,10 +4838,12 @@
       }
     }
 
-    async function sendMilestonePush(ms) {
+    async function sendMilestonePush(ms, isEdit) {
       if (!ms || state.readOnlyScreen) return false;
       const name = localStorage.getItem(PUSH_LS.senderName);
-      const text = `${name ? name + " ha aggiunto" : "Aggiunto"}: ${ms.icon || "🏆"} ${ms.title}`;
+      const verb = isEdit ? "ha aggiornato" : "ha aggiunto";
+      const text = `${name ? name + " " + verb : (isEdit ? "Aggiornato" : "Aggiunto")}: ${ms.icon || "🏆"} ${ms.title}`;
+      const heading = isEdit ? "✏️ Traguardo di Francy aggiornato" : "🎉 Nuovo traguardo di Francy!";
       const firstMedia = (ms.media || []).find(md => md && (md.type === "image" ? md.url : md.posterUrl));
       const image = firstMedia ? (firstMedia.type === "image" ? firstMedia.url : firstMedia.posterUrl) : null;
       const payload = {
@@ -4850,7 +4851,7 @@
           { field: "tag", key: "family", relation: "=", value: getPushFamilyTag() },
           { field: "tag", key: "dev", relation: "!=", value: getPushDeviceId() }
         ],
-        headings: { en: "🎉 Nuovo traguardo di Francy!", it: "🎉 Nuovo traguardo di Francy!" },
+        headings: { en: heading, it: heading },
         contents: { en: text, it: text },
         data: { milestoneId: ms.id },
         web_url: `${getNonniLinkUrl()}&ms=${encodeURIComponent(ms.id)}`,
@@ -4950,6 +4951,7 @@
     }
 
     async function installNonniApp() {
+      document.querySelector("#modal-install-help h3").textContent = "📲 Francy sulla Home";
       if (deferredInstallPrompt) {
         deferredInstallPrompt.prompt();
         try { await deferredInstallPrompt.userChoice; } catch (_) {}
@@ -4960,23 +4962,96 @@
       showInstallHelp("");
     }
 
+    async function isBraveBrowser() {
+      try { return !!(navigator.brave && await navigator.brave.isBrave()); } catch (_) { return false; }
+    }
+    function isAndroidDevice() { return /Android/i.test(navigator.userAgent); }
+    function openInChrome() {
+      const u = new URL(location.href);
+      location.href = `intent://${u.host}${u.pathname}${u.search}#Intent;scheme=https;package=com.android.chrome;end`;
+    }
+
+    // Spiega ai nonni, passo passo, perché gli avvisi non si attivano e come sistemare
+    async function showPushTroubleshooting(problem) {
+      const brave = await isBraveBrowser();
+      const android = isAndroidDevice();
+      const perm = ("Notification" in window) ? Notification.permission : "unsupported";
+      const samsung = /SamsungBrowser/i.test(navigator.userAgent);
+      let html = "";
+      if (samsung) {
+        html = `
+          <p class="font-bold text-avocado">State usando Samsung Internet, che a volte blocca le richieste di avviso.</p>
+          <p><b>Soluzione più semplice:</b> aprite Francy con Chrome, mettetela sulla Home da lì e toccate «🔔 Avvisami dei traguardi».</p>
+          <button type="button" onclick="openInChrome()" class="btn-press w-full py-3 rounded-2xl bg-avocado font-extrabold text-sm">Apri con Chrome</button>
+          <p class="pt-2"><b>Oppure, per restare su Samsung Internet:</b></p>
+          <p>1. Toccate il menu <b>≡</b> in basso → <b>Impostazioni</b> → <b>Siti e download</b> (o «Privacy») → <b>Notifiche</b>.</p>
+          <p>2. Attivate <b>«Consenti richieste di notifica»</b>. Se nell'elenco c'è <b>ziomonte80.github.io</b> come bloccato, toccatelo e mettete <b>Consenti</b>.</p>
+          <p>3. Nelle <b>Impostazioni del telefono</b> → <b>App</b> → <b>Samsung Internet</b> → <b>Notifiche</b>: devono essere attive.</p>
+          <p>4. Riaprite Francy e toccate di nuovo <b>«🔔 Avvisami dei traguardi»</b> → <b>Consenti</b>.</p>`;
+      } else if (brave) {
+        html = `
+          <p class="font-bold text-avocado">State usando Brave, che di serie blocca gli avvisi dei siti.</p>
+          <p><b>Soluzione più semplice:</b> aprite Francy con Chrome e mettetela sulla Home da lì.</p>
+          ${android ? `<button type="button" onclick="openInChrome()" class="btn-press w-full py-3 rounded-2xl bg-avocado font-extrabold text-sm">Apri con Chrome</button>` : ""}
+          <p class="pt-2"><b>Oppure, per restare su Brave:</b></p>
+          <p>1. Toccate lo <b>scudo del leone</b> accanto all'indirizzo e spegnete gli <b>Shields</b> per questo sito.</p>
+          <p>2. Menu ⋮ → <b>Impostazioni</b> → <b>Privacy e sicurezza</b> → attivate <b>«Usa i servizi Google per i messaggi push»</b>.</p>
+          <p>3. Chiudete del tutto Brave, riapritelo e toccate di nuovo <b>«🔔 Avvisami dei traguardi»</b>.</p>`;
+      } else if (perm === "denied") {
+        html = `
+          <p class="font-bold text-avocado">Gli avvisi per questo sito sono stati bloccati in passato.</p>
+          ${isStandaloneApp() && android ? `
+          <p>1. Tenete premuta l'icona <b>Francy</b> sulla Home → <b>Info app</b> (ⓘ).</p>
+          <p>2. <b>Notifiche</b> → attivate <b>«Consenti notifiche»</b>.</p>` : `
+          <p>1. Toccate il <b>lucchetto 🔒</b> (o le impostazioni ⚙️) accanto all'indirizzo in alto.</p>
+          <p>2. <b>Autorizzazioni</b> / <b>Notifiche</b> → <b>Consenti</b>.</p>`}
+          <p>3. Riaprite Francy e toccate di nuovo <b>«🔔 Avvisami dei traguardi»</b>.</p>`;
+      } else if (problem === "sdk") {
+        html = `
+          <p class="font-bold text-avocado">Il servizio degli avvisi non si è caricato.</p>
+          <p>Di solito lo blocca un'app o un'opzione «blocca pubblicità/tracker» del browser. Provate con <b>Chrome</b> (su Android) o <b>Safari</b> (su iPhone), con la connessione attiva.</p>
+          ${android ? `<button type="button" onclick="openInChrome()" class="btn-press w-full py-3 rounded-2xl bg-avocado font-extrabold text-sm">Apri con Chrome</button>` : ""}`;
+      } else {
+        html = `
+          <p class="font-bold text-avocado">Il permesso non è stato concesso.</p>
+          <p>Toccate di nuovo <b>«🔔 Avvisami dei traguardi»</b> e, quando compare la domanda, scegliete <b>«Consenti»</b>.</p>
+          <p class="text-xs text-muted">Se la domanda non compare, aprite Francy con <b>Chrome</b> (Android) o dall'icona sulla Home (iPhone).</p>
+          ${android ? `<button type="button" onclick="openInChrome()" class="btn-press w-full py-3 rounded-2xl app-elevated font-bold text-sm">Apri con Chrome</button>` : ""}`;
+      }
+      document.querySelector("#modal-install-help h3").textContent = "🔔 Attivare gli avvisi";
+      document.getElementById("install-help-text").innerHTML = html;
+      openModal("modal-install-help");
+    }
+
     async function enableNonniPush() {
       if (isIOSDevice() && !isStandaloneApp()) {
+        document.querySelector("#modal-install-help h3").textContent = "📲 Francy sulla Home";
         showInstallHelp("Prima metti Francy sulla Home, poi attiva gli avvisi da lì:");
         return;
       }
-      if (!webOneSignal) { showToast("Un attimo, sto preparando gli avvisi... riprova tra qualche secondo"); return; }
+      if (!webOneSignal) {
+        // il servizio può essere ancora in caricamento: aspetto un po' prima di dire che è bloccato
+        for (let i = 0; i < 10 && !webOneSignal; i++) await new Promise(r => setTimeout(r, 500));
+        if (!webOneSignal) { showPushTroubleshooting("sdk"); return; }
+      }
       try {
         await webOneSignal.Notifications.requestPermission();
-        if (webOneSignal.Notifications.permission) {
-          await tagNonniDevice();
-          showToast("🔔 Fatto! Riceverai un avviso a ogni nuovo traguardo di Francy");
+        if (!webOneSignal.Notifications.permission) {
+          showPushTroubleshooting("denied");
         } else {
-          showToast("Permesso non concesso: attivalo dalle impostazioni del browser");
+          await tagNonniDevice();
+          // permesso dato ma iscrizione non creata (tipico di Brave): controllo dopo qualche secondo
+          let subId = null;
+          for (let i = 0; i < 12 && !subId; i++) {
+            subId = webOneSignal.User && webOneSignal.User.PushSubscription && webOneSignal.User.PushSubscription.id;
+            if (!subId) await new Promise(r => setTimeout(r, 500));
+          }
+          if (subId) showToast("🔔 Fatto! Riceverai un avviso a ogni nuovo traguardo di Francy");
+          else showPushTroubleshooting("subscription");
         }
       } catch (e) {
         console.warn(e);
-        showToast("Non è stato possibile attivare gli avvisi");
+        showPushTroubleshooting("error");
       }
       updateNonniPushButtons();
     }
